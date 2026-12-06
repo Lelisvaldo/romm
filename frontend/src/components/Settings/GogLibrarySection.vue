@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { StorefrontAccountSchema } from "@/__generated__";
 import SettingsSection from "@/components/Settings/SettingsSection.vue";
+import StorefrontLogo from "@/components/shared/StorefrontLogo.vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { useSnackbar } from "@/composables/useSnackbar";
 import { RBtn, RTag, RTextField } from "@/lib";
@@ -135,7 +136,10 @@ async function unlink() {
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.gog')" icon="mdi-storefront-outline">
+  <SettingsSection :title="t('settings.gog')">
+    <template #icon>
+      <StorefrontLogo storefront="gog" />
+    </template>
     <template #header-actions>
       <RTag
         :icon="isLinked ? 'mdi-link-variant' : 'mdi-link-variant-off'"

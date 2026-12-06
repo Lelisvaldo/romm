@@ -6,13 +6,13 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { StorefrontAccountSchema } from "@/__generated__";
 import SettingsSection from "@/components/Settings/SettingsSection.vue";
+import StorefrontLogo from "@/components/shared/StorefrontLogo.vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { useSnackbar } from "@/composables/useSnackbar";
 import { RBtn, RTag, RTextField } from "@/lib";
 import userApi from "@/services/api/user";
 import storeAuth from "@/stores/auth";
 import { errorMessage } from "@/utils/errorMessage";
-import { storefrontIcon } from "@/utils/storefront";
 
 defineOptions({ inheritAttrs: false });
 
@@ -123,10 +123,10 @@ async function unlink() {
 </script>
 
 <template>
-  <SettingsSection
-    :title="t('settings.battlenet')"
-    :icon="storefrontIcon('battlenet')"
-  >
+  <SettingsSection :title="t('settings.battlenet')">
+    <template #icon>
+      <StorefrontLogo storefront="battlenet" />
+    </template>
     <template #header-actions>
       <RTag
         :icon="isLinked ? 'mdi-link-variant' : 'mdi-link-variant-off'"

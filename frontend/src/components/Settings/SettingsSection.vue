@@ -26,7 +26,9 @@ defineProps<{
 <template>
   <section class="r-settings-section">
     <header class="r-settings-section__header">
-      <RIcon v-if="icon" :icon="icon" size="14" />
+      <slot name="icon">
+        <RIcon v-if="icon" :icon="icon" size="14" />
+      </slot>
       <span class="r-settings-section__title">{{ title }}</span>
       <slot name="header-actions" />
     </header>

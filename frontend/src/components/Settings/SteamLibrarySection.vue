@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import SettingsSection from "@/components/Settings/SettingsSection.vue";
+import StorefrontLogo from "@/components/shared/StorefrontLogo.vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { useSnackbar } from "@/composables/useSnackbar";
 import { RBtn, RTag } from "@/lib";
@@ -116,7 +117,10 @@ async function unlink() {
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.steam')" icon="mdi-steam">
+  <SettingsSection :title="t('settings.steam')">
+    <template #icon>
+      <StorefrontLogo storefront="steam" />
+    </template>
     <template #header-actions>
       <RTag
         :icon="isLinked ? 'mdi-link-variant' : 'mdi-link-variant-off'"
