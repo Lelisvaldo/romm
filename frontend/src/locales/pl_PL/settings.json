@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "Szczegóły statystyk biblioteki",
   "widget-random-pick": "Losowy wybór",
   "widget-random-pick-desc": "Proponuje losową ROM z Twojej biblioteki, z przyciskiem ponownego losowania.",
-  "widget-reorder-drag": "Przeciągnij, aby zmienić kolejność"
+  "widget-reorder-drag": "Przeciągnij, aby zmienić kolejność",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "Wklej adres, na którym zakończył Microsoft",
+  "xbox-link": "Link",
+  "xbox-link-failed": "Couldn't link your Xbox account: {error}",
+  "xbox-load-failed": "Couldn't load your Xbox account: {error}",
+  "xbox-sign-in": "Sign in to Microsoft",
+  "xbox-step-paste": "Microsoft kończy na pustej stronie. Skopiuj adres tej strony i wklej poniżej.",
+  "xbox-step-sign-in": "Sign in to Microsoft in the tab that opens.",
+  "xbox-sync-failed": "Couldn't start the Xbox library sync: {error}",
+  "xbox-sync-started": "Xbox library sync started",
+  "xbox-unlink-confirm": "RomM forgets which games this account owns. Games already added stay in the library.",
+  "xbox-unlink-failed": "Couldn't unlink your Xbox account: {error}",
+  "xbox-unlink-title": "Unlink the Xbox account?"
 }

@@ -168,6 +168,7 @@ const {
   filterOwnedOnSteam,
   filterOwnedOnGog,
   filterOwnedOnEpic,
+  filterOwnedOnXbox,
   filterStoreOnly,
   filterStorePlayed,
   filterVerified,
@@ -224,6 +225,7 @@ const filterActiveCount = computed(() => {
   if (filterOwnedOnSteam.value !== null) n += 1;
   if (filterOwnedOnGog.value !== null) n += 1;
   if (filterOwnedOnEpic.value !== null) n += 1;
+  if (filterOwnedOnXbox.value !== null) n += 1;
   if (filterStoreOnly.value !== null) n += 1;
   if (filterStorePlayed.value !== null) n += 1;
   if (filterVerified.value !== null) n += 1;
@@ -272,6 +274,7 @@ watch(
     filterOwnedOnSteam,
     filterOwnedOnGog,
     filterOwnedOnEpic,
+    filterOwnedOnXbox,
     filterStoreOnly,
     filterStorePlayed,
     filterVerified,
@@ -397,6 +400,7 @@ const storeFilterActive = computed(
     filterOwnedOnSteam.value !== null ||
     filterOwnedOnGog.value !== null ||
     filterOwnedOnEpic.value !== null ||
+    filterOwnedOnXbox.value !== null ||
     filterStoreOnly.value !== null ||
     filterStorePlayed.value !== null,
 );

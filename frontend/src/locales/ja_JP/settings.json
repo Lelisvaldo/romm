@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "ライブラリ統計の詳細",
   "widget-random-pick": "ランダムピック",
   "widget-random-pick-desc": "ライブラリからランダムな ROM を提案します。引き直しボタンで再抽選できます。",
-  "widget-reorder-drag": "ドラッグして並べ替え"
+  "widget-reorder-drag": "ドラッグして並べ替え",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "Microsoft が最後に表示したアドレスを貼り付け",
+  "xbox-link": "Link",
+  "xbox-link-failed": "Couldn't link your Xbox account: {error}",
+  "xbox-load-failed": "Couldn't load your Xbox account: {error}",
+  "xbox-sign-in": "Sign in to Microsoft",
+  "xbox-step-paste": "Microsoft は空白のページで終わります。そのページのアドレスをコピーして下に貼り付けてください。",
+  "xbox-step-sign-in": "Sign in to Microsoft in the tab that opens.",
+  "xbox-sync-failed": "Couldn't start the Xbox library sync: {error}",
+  "xbox-sync-started": "Xbox library sync started",
+  "xbox-unlink-confirm": "RomM forgets which games this account owns. Games already added stay in the library.",
+  "xbox-unlink-failed": "Couldn't unlink your Xbox account: {error}",
+  "xbox-unlink-title": "Unlink the Xbox account?"
 }

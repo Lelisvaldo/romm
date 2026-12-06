@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "Detalhes das estatísticas da biblioteca",
   "widget-random-pick": "Escolha aleatória",
   "widget-random-pick-desc": "Sugere uma ROM aleatória da sua biblioteca, com um botão para sortear novamente.",
-  "widget-reorder-drag": "Arraste para reordenar"
+  "widget-reorder-drag": "Arraste para reordenar",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "Cole o endereço em que a Microsoft terminou",
+  "xbox-link": "Vincular",
+  "xbox-link-failed": "Não foi possível vincular sua conta Xbox: {error}",
+  "xbox-load-failed": "Não foi possível carregar sua conta Xbox: {error}",
+  "xbox-sign-in": "Entrar na Microsoft",
+  "xbox-step-paste": "A Microsoft termina numa página em branco. Copie o endereço dessa página e cole abaixo.",
+  "xbox-step-sign-in": "Entre na Microsoft na aba que vai abrir.",
+  "xbox-sync-failed": "Não foi possível iniciar a sincronização da biblioteca Xbox: {error}",
+  "xbox-sync-started": "Sincronização da biblioteca Xbox iniciada",
+  "xbox-unlink-confirm": "O RomM esquece quais jogos esta conta possui. Os jogos adicionados continuam na biblioteca.",
+  "xbox-unlink-failed": "Não foi possível desvincular sua conta Xbox: {error}",
+  "xbox-unlink-title": "Desvincular a conta Xbox?"
 }

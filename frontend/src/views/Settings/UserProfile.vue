@@ -25,6 +25,7 @@ import RetroAchievementsSection from "@/components/Settings/RetroAchievementsSec
 import SettingsSection from "@/components/Settings/SettingsSection.vue";
 import EpicLibrarySection from "@/components/Settings/EpicLibrarySection.vue";
 import GogLibrarySection from "@/components/Settings/GogLibrarySection.vue";
+import XboxLibrarySection from "@/components/Settings/XboxLibrarySection.vue";
 import SteamLibrarySection from "@/components/Settings/SteamLibrarySection.vue";
 import StoreAccountsSection from "@/components/Settings/StoreAccountsSection.vue";
 import PasswordField from "@/components/shared/PasswordField.vue";
@@ -360,6 +361,7 @@ onMounted(reset);
       />
       <GogLibrarySection />
       <EpicLibrarySection />
+      <XboxLibrarySection />
     </template>
 
     <!-- Skeleton: shown until userToEdit is hydrated from auth.user. -->

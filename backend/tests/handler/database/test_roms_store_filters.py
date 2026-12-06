@@ -54,6 +54,7 @@ def test_epic_and_gog_filters_keep_apart(win: Platform, admin_user: User):
 
     assert _rom_ids(admin_user, owned_on_epic=True) == {on_epic.id}
     assert _rom_ids(admin_user, owned_on_gog=True) == {on_gog.id}
+    assert _rom_ids(admin_user, owned_on_xbox=True) == set()
 
 
 def test_store_played_reads_every_store(win: Platform, admin_user: User):

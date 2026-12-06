@@ -195,6 +195,7 @@ export interface GetRomsParams {
   filterOwnedOnSteam?: boolean | null;
   filterOwnedOnGog?: boolean | null;
   filterOwnedOnEpic?: boolean | null;
+  filterOwnedOnXbox?: boolean | null;
   filterStoreOnly?: boolean | null;
   filterStorePlayed?: boolean | null;
   filterVerified?: boolean | null;
@@ -266,6 +267,7 @@ export function buildGetRomsQuery({
   filterOwnedOnSteam = null,
   filterOwnedOnGog = null,
   filterOwnedOnEpic = null,
+  filterOwnedOnXbox = null,
   filterStoreOnly = null,
   filterStorePlayed = null,
   filterVerified = null,
@@ -433,6 +435,7 @@ export function buildGetRomsQuery({
       : {}),
     ...(filterOwnedOnGog !== null ? { owned_on_gog: filterOwnedOnGog } : {}),
     ...(filterOwnedOnEpic !== null ? { owned_on_epic: filterOwnedOnEpic } : {}),
+    ...(filterOwnedOnXbox !== null ? { owned_on_xbox: filterOwnedOnXbox } : {}),
     ...(filterStoreOnly !== null ? { store_only: filterStoreOnly } : {}),
     ...(filterStorePlayed !== null ? { store_played: filterStorePlayed } : {}),
     ...(filterRA !== null ? { has_ra: filterRA } : {}),

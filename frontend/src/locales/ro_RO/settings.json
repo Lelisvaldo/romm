@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "Detalii statistici bibliotecă",
   "widget-random-pick": "Alegere aleatorie",
   "widget-random-pick-desc": "Sugerează o ROM aleatorie din biblioteca ta, cu un buton pentru a alege din nou.",
-  "widget-reorder-drag": "Trage pentru a reordona"
+  "widget-reorder-drag": "Trage pentru a reordona",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "Lipiți adresa la care s-a oprit Microsoft",
+  "xbox-link": "Link",
+  "xbox-link-failed": "Couldn't link your Xbox account: {error}",
+  "xbox-load-failed": "Couldn't load your Xbox account: {error}",
+  "xbox-sign-in": "Sign in to Microsoft",
+  "xbox-step-paste": "Microsoft se oprește pe o pagină goală. Copiați adresa paginii și lipiți-o mai jos.",
+  "xbox-step-sign-in": "Sign in to Microsoft in the tab that opens.",
+  "xbox-sync-failed": "Couldn't start the Xbox library sync: {error}",
+  "xbox-sync-started": "Xbox library sync started",
+  "xbox-unlink-confirm": "RomM forgets which games this account owns. Games already added stay in the library.",
+  "xbox-unlink-failed": "Couldn't unlink your Xbox account: {error}",
+  "xbox-unlink-title": "Unlink the Xbox account?"
 }

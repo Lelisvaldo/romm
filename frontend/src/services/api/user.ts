@@ -175,6 +175,26 @@ async function syncEpicLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/epic/sync`);
 }
 
+async function fetchXboxAccount({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema | null>(`/users/${id}/xbox`);
+}
+
+async function startXboxLogin({ id }: { id: number }) {
+  return api.get<StorefrontLoginSchema>(`/users/${id}/xbox/login`);
+}
+
+async function linkXboxAccount({ id, code }: { id: number; code: string }) {
+  return api.post<StorefrontAccountSchema>(`/users/${id}/xbox`, { code });
+}
+
+async function unlinkXboxAccount({ id }: { id: number }) {
+  return api.delete(`/users/${id}/xbox`);
+}
+
+async function syncXboxLibrary({ id }: { id: number }) {
+  return api.post<TaskExecutionResponse>(`/users/${id}/xbox/sync`);
+}
+
 async function fetchSteamLibrary({ id }: { id: number }) {
   return api.get<number[]>(`/users/${id}/steam/library`);
 }
@@ -204,4 +224,9 @@ export default {
   linkEpicAccount,
   unlinkEpicAccount,
   syncEpicLibrary,
+  fetchXboxAccount,
+  startXboxLogin,
+  linkXboxAccount,
+  unlinkXboxAccount,
+  syncXboxLibrary,
 };

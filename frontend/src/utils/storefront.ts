@@ -6,12 +6,20 @@ const STOREFRONT_NAMES: Record<string, string> = {
   steam: "Steam",
   gog: "GOG",
   epic: "Epic",
+  xbox: "Xbox",
 };
 
 /** The store's display name, its slug when it isn't a known one. */
 /** The icon for a store's launcher; MDI has a Steam mark but none for GOG. */
+const STOREFRONT_ICONS: Record<string, string> = {
+  steam: "mdi-steam",
+  xbox: "mdi-microsoft-xbox",
+};
+
 export function storefrontIcon(storefront: string | null): string {
-  return storefront === "steam" ? "mdi-steam" : "mdi-storefront-outline";
+  return (
+    (storefront && STOREFRONT_ICONS[storefront]) || "mdi-storefront-outline"
+  );
 }
 
 export function storefrontName(storefront: string): string {
@@ -29,9 +37,9 @@ export function romVrLevel(
   return null;
 }
 
-// The "(steam-<appid>)", "(gog-<id>)" or "(epic-<appName>)" tag a store-only
-// game's folder name carries.
-const STORE_ID_TAG = /^(?:(?:steam|gog)-\d+|epic-[A-Za-z0-9]+)$/;
+// The "(steam-<appid>)", "(gog-<id>)", "(xbox-<titleid>)" or "(epic-<appName>)"
+// tag a store-only game's folder name carries.
+const STORE_ID_TAG = /^(?:(?:steam|gog|xbox)-\d+|epic-[A-Za-z0-9]+)$/;
 
 /** The tags worth showing as chips: not the store id, nor the VR labels the
  *  origin line already shows as a badge. */

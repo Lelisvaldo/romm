@@ -246,6 +246,18 @@ SYNC_EPIC_LIBRARIES_SPEC: Final = TaskSpec(
     cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
 )
 
+# Also queued for a single user when they sync their linked Xbox account.
+SYNC_XBOX_LIBRARIES_TASK: Final = "sync_xbox_libraries"
+SYNC_XBOX_LIBRARIES_SPEC: Final = TaskSpec(
+    implementation="tasks.scheduled.sync_xbox_libraries.sync_xbox_libraries_task",
+    title="Xbox library sync",
+    description="Imports the PC games each linked Xbox account played",
+    task_type=TaskType.UPDATE,
+    timeout=max(TASK_TIMEOUT, 30 * 60),
+    enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
+    cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+)
+
 SYNC_PUSH_PULL_SPEC: Final = TaskSpec(
     implementation="tasks.sync_push_pull_task.sync_push_pull_task",
     title="Push-Pull Sync",
@@ -345,6 +357,7 @@ SCHEDULED_TASKS: Final[dict[str, TaskSpec]] = {
     SYNC_STEAM_LIBRARIES_TASK: SYNC_STEAM_LIBRARIES_SPEC,
     SYNC_GOG_LIBRARIES_TASK: SYNC_GOG_LIBRARIES_SPEC,
     SYNC_EPIC_LIBRARIES_TASK: SYNC_EPIC_LIBRARIES_SPEC,
+    SYNC_XBOX_LIBRARIES_TASK: SYNC_XBOX_LIBRARIES_SPEC,
     "sync_push_pull": SYNC_PUSH_PULL_SPEC,
 }
 

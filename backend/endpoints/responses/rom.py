@@ -622,8 +622,16 @@ def steam_copy(entry: SteamLibraryEntry) -> StorefrontCopySchema:
 def store_copy(entry: StorefrontLibraryEntry) -> StorefrontCopySchema:
     from adapters.services.epic import EPIC_LAUNCH_URL, EPIC_STORE_URL
     from adapters.services.gog import GOG_LAUNCH_URL, GOG_STORE_URL
+    from adapters.services.xbox import XBOX_LAUNCH_URL, XBOX_STORE_URL
 
-    if entry.storefront == RomStorefront.EPIC.value:
+    if entry.storefront == RomStorefront.XBOX.value:
+        launch_url = (
+            XBOX_LAUNCH_URL.format(pfn=quote(entry.launch_ref, safe=""))
+            if entry.launch_ref
+            else ""
+        )
+        store_url = XBOX_STORE_URL
+    elif entry.storefront == RomStorefront.EPIC.value:
         launch_url = (
             EPIC_LAUNCH_URL.format(ref=quote(entry.launch_ref, safe=""))
             if entry.launch_ref

@@ -188,6 +188,10 @@ class RomFilterParams(BaseModel):
         bool | None,
         Field(description="Whether the current user owns the rom on Epic Games."),
     ] = None
+    owned_on_xbox: Annotated[
+        bool | None,
+        Field(description="Whether the current user played the rom on Xbox for PC."),
+    ] = None
     store_played: Annotated[
         bool | None,
         Field(description="Whether the current user played any store copy of the rom."),

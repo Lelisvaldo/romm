@@ -79,6 +79,7 @@ describe("storefrontName", () => {
     expect(storefrontName("steam")).toBe("Steam");
     expect(storefrontName("gog")).toBe("GOG");
     expect(storefrontName("epic")).toBe("Epic");
+    expect(storefrontName("xbox")).toBe("Xbox");
     expect(storefrontName("itch")).toBe("itch");
   });
 });
@@ -139,7 +140,15 @@ describe("displayTags", () => {
   it("drops the store id and the VR labels", () => {
     expect(
       displayTags(
-        ["steam-546560", "gog-1409964317", "epic-Fern", "VR", "Só VR", "Beta"],
+        [
+          "steam-546560",
+          "gog-1409964317",
+          "epic-Fern",
+          "xbox-1659804324",
+          "VR",
+          "Só VR",
+          "Beta",
+        ],
         labels,
       ),
     ).toEqual(["Beta"]);
@@ -147,8 +156,10 @@ describe("displayTags", () => {
 });
 
 describe("storefrontIcon", () => {
-  it("uses the Steam mark only for Steam", () => {
+  it("uses a store's own mark where MDI has one", () => {
     expect(storefrontIcon("steam")).toBe("mdi-steam");
+    expect(storefrontIcon("xbox")).toBe("mdi-microsoft-xbox");
     expect(storefrontIcon("gog")).toBe("mdi-storefront-outline");
+    expect(storefrontIcon(null)).toBe("mdi-storefront-outline");
   });
 });

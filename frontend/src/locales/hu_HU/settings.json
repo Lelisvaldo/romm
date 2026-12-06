@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "Könyvtárstatisztika részletei",
   "widget-random-pick": "Véletlen választás",
   "widget-random-pick-desc": "Véletlenszerű ROM-ot ajánl a könyvtáradból, újradobás gombbal.",
-  "widget-reorder-drag": "Húzd az átrendezéshez"
+  "widget-reorder-drag": "Húzd az átrendezéshez",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "Illeszd be a címet, ahol a Microsoft megállt",
+  "xbox-link": "Link",
+  "xbox-link-failed": "Couldn't link your Xbox account: {error}",
+  "xbox-load-failed": "Couldn't load your Xbox account: {error}",
+  "xbox-sign-in": "Sign in to Microsoft",
+  "xbox-step-paste": "A Microsoft egy üres oldalon áll meg. Másold ki az oldal címét, és illeszd be lent.",
+  "xbox-step-sign-in": "Sign in to Microsoft in the tab that opens.",
+  "xbox-sync-failed": "Couldn't start the Xbox library sync: {error}",
+  "xbox-sync-started": "Xbox library sync started",
+  "xbox-unlink-confirm": "RomM forgets which games this account owns. Games already added stay in the library.",
+  "xbox-unlink-failed": "Couldn't unlink your Xbox account: {error}",
+  "xbox-unlink-title": "Unlink the Xbox account?"
 }

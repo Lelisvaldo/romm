@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "라이브러리 통계 세부 정보",
   "widget-random-pick": "랜덤 선택",
   "widget-random-pick-desc": "라이브러리에서 무작위 ROM을 추천하며, 다시 뽑기 버튼으로 다시 섞을 수 있습니다.",
-  "widget-reorder-drag": "드래그하여 순서 변경"
+  "widget-reorder-drag": "드래그하여 순서 변경",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "Microsoft가 마지막에 연 주소를 붙여 넣으세요",
+  "xbox-link": "Link",
+  "xbox-link-failed": "Couldn't link your Xbox account: {error}",
+  "xbox-load-failed": "Couldn't load your Xbox account: {error}",
+  "xbox-sign-in": "Sign in to Microsoft",
+  "xbox-step-paste": "Microsoft는 빈 페이지에서 끝납니다. 그 페이지 주소를 복사해서 아래에 붙여 넣으세요.",
+  "xbox-step-sign-in": "Sign in to Microsoft in the tab that opens.",
+  "xbox-sync-failed": "Couldn't start the Xbox library sync: {error}",
+  "xbox-sync-started": "Xbox library sync started",
+  "xbox-unlink-confirm": "RomM forgets which games this account owns. Games already added stay in the library.",
+  "xbox-unlink-failed": "Couldn't unlink your Xbox account: {error}",
+  "xbox-unlink-title": "Unlink the Xbox account?"
 }

@@ -37,6 +37,7 @@ export type { Body_delete_saves_api_saves_delete_post } from './models/Body_dele
 export type { Body_delete_states_api_states_delete_post } from './models/Body_delete_states_api_states_delete_post';
 export type { Body_link_epic_api_users__id__epic_post } from './models/Body_link_epic_api_users__id__epic_post';
 export type { Body_link_gog_api_users__id__gog_post } from './models/Body_link_gog_api_users__id__gog_post';
+export type { Body_link_xbox_api_users__id__xbox_post } from './models/Body_link_xbox_api_users__id__xbox_post';
 export type { Body_patch_rom_api_roms__id__patch_post } from './models/Body_patch_rom_api_roms__id__patch_post';
 export type { Body_refresh_retro_achievements_api_users__id__ra_refresh_post } from './models/Body_refresh_retro_achievements_api_users__id__ra_refresh_post';
 export type { Body_remove_hidden_entity_api_permissions_hidden_delete } from './models/Body_remove_hidden_entity_api_permissions_hidden_delete';

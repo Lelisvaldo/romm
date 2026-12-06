@@ -45,4 +45,8 @@ const name = computed(() => storefrontName(props.storefront));
 .r-store-badge--epic {
   border-color: var(--r-color-provider-epic);
 }
+
+.r-store-badge--xbox {
+  border-color: var(--r-color-provider-xbox);
+}
 </style>

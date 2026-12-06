@@ -15,6 +15,7 @@ const {
   filterOwnedOnSteam,
   filterOwnedOnGog,
   filterOwnedOnEpic,
+  filterOwnedOnXbox,
   filterStoreOnly,
   filterStorePlayed,
 } = storeToRefs(storeGalleryFilter());
@@ -30,6 +31,7 @@ const OWNED_FILTERS: Record<string, Ref<boolean | null>> = {
   steam: filterOwnedOnSteam,
   gog: filterOwnedOnGog,
   epic: filterOwnedOnEpic,
+  xbox: filterOwnedOnXbox,
 };
 
 const chips = computed<Chip[]>(() => [

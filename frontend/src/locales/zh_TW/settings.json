@@ -590,5 +590,18 @@
   "widget-library-stats-mode": "庫統計詳情",
   "widget-random-pick": "隨機推薦",
   "widget-random-pick-desc": "從你的庫中隨機推薦一個 ROM，並提供重新抽取按鈕。",
-  "widget-reorder-drag": "拖曳以重新排序"
+  "widget-reorder-drag": "拖曳以重新排序",
+  "xbox": "Xbox",
+  "xbox-code-placeholder": "貼上 Microsoft 最後停留的網址",
+  "xbox-link": "Link",
+  "xbox-link-failed": "Couldn't link your Xbox account: {error}",
+  "xbox-load-failed": "Couldn't load your Xbox account: {error}",
+  "xbox-sign-in": "Sign in to Microsoft",
+  "xbox-step-paste": "Microsoft 最後會停在一個空白頁面。複製該頁面的網址並貼到下方。",
+  "xbox-step-sign-in": "Sign in to Microsoft in the tab that opens.",
+  "xbox-sync-failed": "Couldn't start the Xbox library sync: {error}",
+  "xbox-sync-started": "Xbox library sync started",
+  "xbox-unlink-confirm": "RomM forgets which games this account owns. Games already added stay in the library.",
+  "xbox-unlink-failed": "Couldn't unlink your Xbox account: {error}",
+  "xbox-unlink-title": "Unlink the Xbox account?"
 }

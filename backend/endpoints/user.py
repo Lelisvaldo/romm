@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from adapters.services.epic import EPIC_LOGIN_URL
 from adapters.services.gog import gog_login_url
 from adapters.services.steam import SteamOpenIDService
+from adapters.services.xbox import xbox_login_url
 from config import STEAM_API_KEY
 from decorators.auth import protected_route
 from endpoints.forms.identity import UserForm
@@ -75,6 +76,12 @@ from handler.steam_library_handler import (
     resolve_steam_account,
     unlink_steam_profile,
 )
+from handler.xbox_library_handler import (
+    XBOX,
+    XboxLibraryError,
+    link_xbox_account,
+    unlink_xbox_account,
+)
 from logger.logger import log
 from models.audit_event import AuditAction
 from models.notification import NotificationKind, NotificationLevel
@@ -86,6 +93,8 @@ from tasks.registry import (
     SYNC_GOG_LIBRARIES_TASK,
     SYNC_STEAM_LIBRARIES_SPEC,
     SYNC_STEAM_LIBRARIES_TASK,
+    SYNC_XBOX_LIBRARIES_SPEC,
+    SYNC_XBOX_LIBRARIES_TASK,
     enqueue_task,
 )
 from tasks.tasks import TaskSpec
@@ -1094,6 +1103,7 @@ def get_storefront_accounts(
         _steam_account_schema(user),
         _gog_account_schema(user.id),
         _store_account_schema(user.id, EPIC),
+        _store_account_schema(user.id, XBOX),
     ]
     return [account for account in accounts if account is not None]
 
@@ -1325,4 +1335,127 @@ async def sync_epic(
     )
     return build_task_execution_response(
         job, SYNC_EPIC_LIBRARIES_TASK, job.meta["task_name"]
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/xbox",
+    [Scope.ME_READ],
+    summary="Get the linked Xbox account",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_xbox_account(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontAccountSchema | None:
+    """The user's linked Xbox account and its PC games at the last sync."""
+    user = _get_manageable_user(request, id)
+    return _store_account_schema(user.id, XBOX)
+
+
+@protected_route(
+    router.get,
+    "/{id}/xbox/login",
+    [Scope.ME_WRITE],
+    summary="Start an Xbox sign-in",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def start_xbox_login(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontLoginSchema:
+    """Where the user signs in to Microsoft; it ends on an address to paste back."""
+    _get_manageable_user(request, id)
+    return StorefrontLoginSchema(url=xbox_login_url())
+
+
+@protected_route(
+    router.post,
+    "/{id}/xbox",
+    [Scope.ME_WRITE],
+    summary="Link an Xbox account",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+    },
+)
+async def link_xbox(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+    code: Annotated[
+        str,
+        Body(
+            embed=True,
+            max_length=4096,
+            description="The address Microsoft's sign-in ended on, or its code.",
+        ),
+    ],
+) -> StorefrontAccountSchema:
+    """Finish a Microsoft sign-in with the address it ended on."""
+    user = _get_manageable_user(request, id)
+    try:
+        await link_xbox_account(user, code)
+    except XboxLibraryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    _queue_first_sync(
+        SYNC_XBOX_LIBRARIES_TASK, SYNC_XBOX_LIBRARIES_SPEC, user, request.user.id
+    )
+    schema = _store_account_schema(user.id, XBOX)
+    assert schema is not None
+    return schema
+
+
+@protected_route(
+    router.delete,
+    "/{id}/xbox",
+    [Scope.ME_WRITE],
+    summary="Unlink an Xbox account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def unlink_xbox(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> None:
+    """Unlink a user's Xbox account and forget which games it played."""
+    user = _get_manageable_user(request, id)
+    unlink_xbox_account(user)
+
+
+@protected_route(
+    router.post,
+    "/{id}/xbox/sync",
+    [Scope.ME_WRITE],
+    summary="Sync an Xbox library",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {},
+    },
+)
+async def sync_xbox(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> TaskExecutionResponse:
+    """Queue an import of the PC games a user's linked Xbox account played."""
+    user = _get_manageable_user(request, id)
+    if db_storefront_library_handler.get_account(user.id, XBOX) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link an Xbox account first",
+        )
+    assert_task_worker(QUEUES_BY_NAME[SYNC_XBOX_LIBRARIES_SPEC.queue_name], "the sync")
+    job = enqueue_task(
+        SYNC_XBOX_LIBRARIES_TASK,
+        task_kwargs={"user_id": user.id},
+        run_by_user_id=request.user.id,
+    )
+    return build_task_execution_response(
+        job, SYNC_XBOX_LIBRARIES_TASK, job.meta["task_name"]
     )
