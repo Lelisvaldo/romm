@@ -178,7 +178,7 @@ const detailFields = computed(() => {
   const item = rom.value;
   if (!item) return [];
   return [
-    { label: labelOf("fs_size_bytes"), value: formatBytes(item.fs_size_bytes) },
+    { label: labelOf("fs_size_bytes"), value: sizeValue.value },
     { label: labelOf("created_at"), value: formatDate(item.created_at) },
     { label: labelOf("first_release_date"), value: releaseDate(item) },
     { label: labelOf("hltb_main_story"), value: lengthValue(item) },
@@ -224,6 +224,9 @@ const storeSummary = computed(() =>
 // A store-only game's folder name is an internal id, not a file the user has.
 const isStoreOnly = computed(
   () => Boolean(rom.value?.storefront) && !rom.value?.has_file_on_disk,
+);
+const sizeValue = computed(() =>
+  isStoreOnly.value ? "—" : formatBytes(rom.value?.fs_size_bytes ?? 0),
 );
 const storePlaytime = computed(() => {
   const summary = storeSummary.value;
@@ -651,7 +654,7 @@ function onRowPointerDown(e: PointerEvent) {
           class="game-list-row__cell"
           :class="cellModifiers('fs_size_bytes')"
         >
-          {{ formatBytes(rom.fs_size_bytes) }}
+          {{ sizeValue }}
         </div>
         <div
           role="gridcell"

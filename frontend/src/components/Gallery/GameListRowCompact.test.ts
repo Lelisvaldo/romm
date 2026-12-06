@@ -98,6 +98,24 @@ describe("list row on phones and tablets", () => {
     expect(fields).toContain("USA");
     expect(fields).toContain("en");
   });
+
+  it("shows no size for a game that only lives in a store", () => {
+    const wrapper = mountRow({
+      rom: rom({
+        storefront: "steam",
+        has_file_on_disk: false,
+        fs_size_bytes: 0,
+      }),
+      expandable: true,
+      expanded: true,
+    });
+
+    const fields = wrapper
+      .findAll(".game-list-row__field-value")
+      .map((el) => el.text());
+    expect(fields).not.toContain("0 Bytes");
+    expect(fields).toContain("—");
+  });
 });
 
 describe("list row selection", () => {
