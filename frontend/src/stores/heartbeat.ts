@@ -55,6 +55,11 @@ const defaultHeartbeat: Heartbeat = {
     DISABLE_LOGS_VIEWER: false,
     YOUTUBE_BASE_URL: "https://www.youtube.com",
   },
+  STOREFRONTS: {
+    VR_TAG: "VR",
+    VR_ONLY_TAG: "VR Only",
+    LIBRARY_PLATFORM_SLUG: "win",
+  },
   OIDC: {
     ENABLED: false,
     AUTOLOGIN: false,

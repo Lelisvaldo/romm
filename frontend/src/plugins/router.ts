@@ -366,6 +366,12 @@ const routes = [
         component: routeComponent(ROUTES.COLLECTIONS_INDEX),
       },
       {
+        path: "pc",
+        name: ROUTES.PC_INDEX,
+        meta: { title: "common.pc" },
+        component: routeComponent(ROUTES.PC_INDEX),
+      },
+      {
         path: ":pathMatch(.*)*",
         name: ROUTES.NOT_FOUND,
         component: notFoundComponent,

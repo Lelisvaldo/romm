@@ -27,6 +27,7 @@ import type {
   StorefrontDlcSchema,
   UserCollectionSchema,
 } from "@/__generated__";
+import StorefrontCopies from "@/components/GameDetails/StorefrontCopies.vue";
 import CollectionTile, {
   type Kind,
 } from "@/components/Collections/CollectionTile.vue";
@@ -219,6 +220,8 @@ const coverSource = computed(() => {
 
 <template>
   <section class="overview-tab">
+    <StorefrontCopies :rom="rom" />
+
     <!-- 1. Summary -->
     <p v-if="summaryText" class="overview-tab__summary">{{ summaryText }}</p>
 

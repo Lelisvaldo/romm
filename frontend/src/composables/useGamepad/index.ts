@@ -36,8 +36,8 @@ import { nextTick, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useInputModality } from "@/composables/useInputModality";
 import {
-  NAV_TARGETS,
   navDestinationAt,
+  visibleNavTargets,
 } from "@/composables/useNavDestinations";
 import { hasOpenEscapable } from "@/lib/overlays/RDialog/escapeStack.js";
 import storePlaying from "@/stores/playing";
@@ -181,9 +181,9 @@ export function useGamepad() {
       if (route.path !== "/") void router.push("/");
       return;
     }
-    const at = NAV_TARGETS.findIndex(({ id }) => id === current);
-    const next =
-      NAV_TARGETS[(at + step + NAV_TARGETS.length) % NAV_TARGETS.length]!;
+    const targets = visibleNavTargets();
+    const at = targets.findIndex(({ id }) => id === current);
+    const next = targets[(at + step + targets.length) % targets.length]!;
     if (next.to !== route.path) void router.push(next.to);
   }
 

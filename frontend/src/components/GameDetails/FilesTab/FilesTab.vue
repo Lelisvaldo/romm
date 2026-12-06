@@ -59,6 +59,7 @@ import { useRomFileUpload } from "@/composables/useRomFileUpload";
 import { useRomSync } from "@/composables/useRomSync";
 import { useSnackbar } from "@/composables/useSnackbar";
 import { useSubtabQuery } from "@/composables/useSubtabQuery";
+import StorefrontCopies from "@/components/GameDetails/StorefrontCopies.vue";
 import { RBtn, RCheckbox, REmptyState } from "@/lib";
 import romApi from "@/services/api/rom";
 import type { Events } from "@/types/emitter";
@@ -654,9 +655,17 @@ function refreshRom() {
         </div>
       </div>
 
-      <!-- File list / empty state. -->
+      <!-- File list / empty state. A store game has no file, so it shows
+           where the user has it instead. -->
+      <template v-if="rom.storefront && rom.files.length === 0">
+        <StorefrontCopies :rom="rom" />
+        <REmptyState
+          icon="mdi-storefront-outline"
+          :title="t('rom.store-no-files')"
+        />
+      </template>
       <REmptyState
-        v-if="filteredFiles.length === 0"
+        v-else-if="filteredFiles.length === 0"
         icon="mdi-folder-off-outline"
         :title="t('rom.no-files-in-category')"
         :hint="t('rom.no-files-in-category-hint')"

@@ -43,6 +43,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import GameActionBtn from "@/components/GameActions/GameActionBtn.vue";
 import CardFlags from "@/components/GameCard/CardFlags.vue";
+import CardStoreBadges from "@/components/GameCard/CardStoreBadges.vue";
 import SiblingBadge from "@/components/GameCard/SiblingBadge.vue";
 import CoverArtPip from "@/components/shared/CoverArtPip.vue";
 import GameCover from "@/components/shared/GameCover.vue";
@@ -472,10 +473,17 @@ function onCardKeydown(e: KeyboardEvent) {
         <!-- Region / language flags: bottom-left, gated by the
              showRegions / showLanguages UI settings. -->
         <CardFlags :rom="rom" />
+        <CardStoreBadges :rom="rom" />
 
         <!-- Hover overlay: action buttons are the shared GameActionBtn. -->
         <div class="r-gc__overlay">
           <div class="r-gc__overlay-center">
+            <GameActionBtn
+              v-if="actions?.canOpenInStore.value"
+              :rom="rom"
+              action="store"
+              variant="emphasized"
+            />
             <GameActionBtn
               v-if="actions?.canPlayLocally.value"
               :rom="rom"
@@ -774,7 +782,10 @@ html:not([data-input="pad"]) .r-gc:hover :deep(.cover-art-pip),
    collide with the bottom action row (same treatment as the cover PIP). */
 html:not([data-input="pad"]) .r-gc:hover :deep(.card-flags),
 .r-gc:focus-visible :deep(.card-flags),
-.r-gc--focused :deep(.card-flags) {
+.r-gc--focused :deep(.card-flags),
+html:not([data-input="pad"]) .r-gc:hover :deep(.card-store-badges),
+.r-gc:focus-visible :deep(.card-store-badges),
+.r-gc--focused :deep(.card-store-badges) {
   opacity: 0;
 }
 html:not([data-input="pad"]) .r-gc:hover .r-gc__badge,

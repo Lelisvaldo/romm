@@ -23,6 +23,7 @@ import CardRow from "@/components/shared/CardRow.vue";
 import RecommendationReason from "@/components/shared/RecommendationReason.vue";
 import { useGridNav } from "@/composables/useGridNav";
 import { useLoadingPhase } from "@/composables/useLoadingPhase";
+import { usePcCollections } from "@/composables/usePcCollections";
 import { useUISettings } from "@/composables/useUISettings";
 import { useVisiblePoll } from "@/composables/useVisiblePoll";
 import { useWebpSupport } from "@/composables/useWebpSupport";
@@ -34,6 +35,7 @@ import romApi, {
   RECOMMENDED_ROMS_LIMIT,
 } from "@/services/api/rom";
 import setupApi from "@/services/api/setup";
+import storeHeartbeat from "@/stores/heartbeat";
 import storeCollections from "@/stores/collections";
 import storePlatforms from "@/stores/platforms";
 import storeRoms, { type SimpleRom } from "@/stores/roms";
@@ -45,6 +47,8 @@ const { t } = useI18n();
 const romsStore = storeRoms();
 const platformsStore = storePlatforms();
 const collectionsStore = storeCollections();
+const heartbeat = storeHeartbeat();
+const { pcPlatform, pcCollections } = usePcCollections();
 const { supportsWebp, toWebp } = useWebpSupport();
 const {
   showHomeWidgets,
@@ -156,7 +160,11 @@ onMounted(async () => {
   if (collectionsStore.allCollections.length === 0) {
     initialLoads.push(collectionsStore.fetchCollections());
   }
-  if (showSmartCollections.value && smartCollections.value.length === 0) {
+  if (
+    (showSmartCollections.value ||
+      heartbeat.value.METADATA_SOURCES.STEAM_LIBRARY_ENABLED) &&
+    smartCollections.value.length === 0
+  ) {
     initialLoads.push(collectionsStore.fetchSmartCollections());
   }
   if (showVirtualCollections.value && virtualCollections.value.length === 0) {
@@ -368,6 +376,32 @@ function collectionCovers(c: {
            Hidden when the master toggle is off; the bar itself also
            drops out when every individual widget is disabled. -->
       <WidgetBar v-if="showHomeWidgets" />
+
+      <!-- PC: the store library and the collections that slice it -->
+      <CardRow
+        v-if="pcPlatform && pcCollections.length"
+        :title="t('common.pc')"
+        :count="pcPlatform.rom_count"
+        gap="16px"
+      >
+        <template #icon>
+          <RIcon icon="mdi-monitor" size="20" />
+        </template>
+        <CollectionTile
+          v-for="(c, i) in pcCollections"
+          :id="c.id"
+          :key="`pc-${c.id}`"
+          class="r-card-fade"
+          :style="{ '--card-fade-i': i }"
+          :to="`/collection/smart/${c.id}`"
+          :name="c.name"
+          :rom-count="c.rom_count"
+          :covers="collectionCovers(c)"
+          kind="smart"
+          :is-public="c.is_public ?? false"
+          variant="row"
+        />
+      </CardRow>
 
       <!-- Live now: multiplayer streams open to a second player -->
       <CardRow

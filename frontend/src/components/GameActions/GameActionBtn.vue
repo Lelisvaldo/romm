@@ -50,6 +50,7 @@ import { RDivider, RIcon, RMenu, RMenuItem, RTooltip } from "@/lib";
 import type { SimpleRom } from "@/stores/roms";
 import { romStatusMap } from "@/utils";
 import { opensInNewContext } from "@/utils/mouseGestures";
+import { storefrontName } from "@/utils/storefront";
 import {
   ENUM_KEYS,
   FLAG_KEYS,
@@ -72,6 +73,7 @@ export type GameAction =
   | "copy-link"
   | "qr"
   | "flashpoint"
+  | "store"
   | "favorite"
   | "collection"
   | "status"
@@ -220,6 +222,17 @@ const preset = computed<Preset>(() => {
       label: t("rom.share-qr"),
       activeIcon: null,
       onClick: actions.shareQR,
+      active: false,
+    };
+  }
+  if (props.action === "store") {
+    return {
+      icon: "mdi-steam",
+      label: t("rom.open-in-store", {
+        store: storefrontName(props.rom.storefront ?? ""),
+      }),
+      activeIcon: null,
+      onClick: actions.openInStore,
       active: false,
     };
   }

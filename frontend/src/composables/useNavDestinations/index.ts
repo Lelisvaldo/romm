@@ -1,5 +1,5 @@
-// useNavDestinations: single source of truth for the four primary
-// content destinations (Home / Platforms / Collections / Search) and the
+// useNavDestinations: single source of truth for the primary
+// content destinations (Home / Platforms / PC / Collections / Search) and the
 // route-path → active-tab derivation. Shared by `AppNav` (desktop top
 // pill) and `BottomNav` (mobile bottom bar) so the two never drift in
 // labels, icons, ordering, or active-state logic.
@@ -11,8 +11,10 @@ import { computed } from "vue";
 import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import storeHeartbeat from "@/stores/heartbeat";
 
-export type NavDestinationId = "home" | "platforms" | "collections" | "search";
+export type NavDestinationId =
+  "home" | "platforms" | "pc" | "collections" | "search";
 
 export interface NavDestination {
   id: NavDestinationId;
@@ -28,6 +30,7 @@ export interface NavDestination {
 export const NAV_TARGETS: readonly { id: NavDestinationId; to: string }[] = [
   { id: "home", to: "/" },
   { id: "platforms", to: "/platforms" },
+  { id: "pc", to: "/pc" },
   { id: "collections", to: "/collections" },
   { id: "search", to: "/search" },
 ];
@@ -35,6 +38,7 @@ export const NAV_TARGETS: readonly { id: NavDestinationId; to: string }[] = [
 const NAV_META: Record<NavDestinationId, { labelKey: string; icon: string }> = {
   home: { labelKey: "common.home", icon: "mdi-home-outline" },
   platforms: { labelKey: "common.platforms", icon: "mdi-controller" },
+  pc: { labelKey: "common.pc", icon: "mdi-monitor" },
   // Same glyph GameCard uses for its "add to collection" action:
   // keeps the icon stable across every generic "Collections" surface.
   collections: { labelKey: "common.collections", icon: "mdi-bookmark-outline" },
@@ -52,11 +56,21 @@ export function navDestinationAt(path: string): NavDestinationId | null {
   if (isUnder(path, "/platforms") || isUnder(path, "/platform")) {
     return "platforms";
   }
+  if (isUnder(path, "/pc")) return "pc";
   if (isUnder(path, "/collections") || isUnder(path, "/collection")) {
     return "collections";
   }
   if (isUnder(path, "/search")) return "search";
   return null;
+}
+
+/** The tabs to show: the PC tab only leads somewhere once a store library can be imported. */
+export function visibleNavTargets(): { id: NavDestinationId; to: string }[] {
+  const heartbeat = storeHeartbeat();
+  return NAV_TARGETS.filter(
+    ({ id }) =>
+      id !== "pc" || heartbeat.value.METADATA_SOURCES.STEAM_LIBRARY_ENABLED,
+  );
 }
 
 export function useNavDestinations(): {
@@ -67,7 +81,7 @@ export function useNavDestinations(): {
   const route = useRoute();
 
   const destinations = computed<NavDestination[]>(() =>
-    NAV_TARGETS.map(({ id, to }) => {
+    visibleNavTargets().map(({ id, to }) => {
       const { labelKey, icon } = NAV_META[id];
       const label = t(labelKey);
       return { id, label, ariaLabel: label, icon, to };

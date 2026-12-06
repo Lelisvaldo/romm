@@ -15,6 +15,7 @@ import { useI18n } from "vue-i18n";
 import GameActions from "@/components/GameActions/GameActions.vue";
 import MainSiblingToggle from "@/components/GameDetails/MainSiblingToggle.vue";
 import PrevNextNav from "@/components/GameDetails/PrevNextNav.vue";
+import StorefrontOrigin from "@/components/GameDetails/StorefrontOrigin.vue";
 import VersionSwitcher from "@/components/GameDetails/VersionSwitcher.vue";
 import PlatformIcon from "@/components/shared/PlatformIcon.vue";
 import { useBreakpoint } from "@/composables/useBreakpoint";
@@ -184,6 +185,8 @@ function onLogoLoad(event: Event) {
         </router-link>
       </span>
     </div>
+
+    <StorefrontOrigin :rom="rom" />
 
     <div v-if="rom.sibling_roms.length > 0" class="r-det-header__versions">
       <VersionSwitcher :rom="rom" />

@@ -29,6 +29,7 @@ import {
   getSoleRomFile,
   isNintendoDSRom,
 } from "@/utils";
+import { storefrontLaunchUrl } from "@/utils/storefront";
 
 export interface GameActionsOptions {
   /** Resolver for the cover element to morph from when `play()` navigates to
@@ -315,6 +316,12 @@ export function useGameActions(
     emitter?.emit("showInstallOnDeviceDialog", rom);
   }
 
+  const storeLaunchUrl = computed(() => {
+    const rom = getRom();
+    return storefrontLaunchUrl(rom?.storefront, rom?.steam_id);
+  });
+  const canOpenInStore = computed(() => storeLaunchUrl.value !== null);
+
   const canOpenInFlashpoint = computed(() => {
     const rom = getRom();
     return Boolean(
@@ -517,6 +524,17 @@ export function useGameActions(
     emitter?.emit("showQRCodeDialog", rom);
   }
 
+  // Hands a store-only game to its store's launcher on this device.
+  function openInStore() {
+    const url = storeLaunchUrl.value;
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   // Launch the game in installed Flashpoint
   function openInFlashpoint() {
     const rom = getRom();
@@ -639,6 +657,7 @@ export function useGameActions(
     canShareQR,
     canInstallOnDevice,
     canOpenInFlashpoint,
+    canOpenInStore,
     canDownload,
     downloadFormats,
     canPlay,
@@ -671,6 +690,7 @@ export function useGameActions(
     shareQR,
     installOnDevice,
     openInFlashpoint,
+    openInStore,
     copyDownloadLink,
     manageCollections,
     refreshMetadata,
