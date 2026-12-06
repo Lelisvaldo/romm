@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -8,17 +8,16 @@ from rq.exceptions import DuplicateJobError
 from sqlalchemy import event
 from tests.factories import STEAM_ID, make_platform, make_rom, steam_player_summary
 
-from adapters.services.steam import SteamWebAPIError
-from adapters.services.steam_types import (
-    SteamOwnedGame,
-    SteamPlayerAchievement,
-)
+from adapters.services.steam import SteamAppLookup, SteamWebAPIError
+from adapters.services.steam_types import SteamOwnedGame, SteamPlayerAchievement
 from endpoints.responses.identity import UserSchema
+from endpoints.responses.rom import storefront_dlcs
 from handler.database import (
     db_collection_handler,
     db_platform_handler,
     db_rom_handler,
     db_steam_library_handler,
+    db_storefront_apps_handler,
     db_user_handler,
 )
 from handler.database.base_handler import sync_engine
@@ -37,9 +36,11 @@ from handler.steam_library_handler import (
     sync_steam_library,
     unlink_steam_profile,
 )
+from handler.storefront_rules import AppOverride, StorefrontRules
 from models.collection import SmartCollection
 from models.platform import Platform
 from models.rom import RomStorefront, RomUserStatus
+from models.storefront_app import StorefrontAppStatus, StorefrontAppVR
 from models.user import User
 
 
@@ -53,6 +54,24 @@ def steam_api():
     api.get_player_achievements = AsyncMock(return_value=[])
     with patch("handler.steam_library_handler.steam_web_api", return_value=api):
         yield api
+
+
+@pytest.fixture(autouse=True)
+def store():
+    """The storefront, which by default doesn't answer, leaving every app a game."""
+    service = MagicMock()
+    service.lookup_app = AsyncMock(return_value=None)
+    with patch("handler.steam_library_handler.SteamService", return_value=service):
+        yield service
+
+
+@pytest.fixture(autouse=True)
+def rules():
+    rules = StorefrontRules(tag_vr="VR", tag_vr_only="Só VR")
+    with patch(
+        "handler.steam_library_handler.load_storefront_rules", return_value=rules
+    ):
+        yield rules
 
 
 @pytest.fixture(autouse=True)
@@ -740,3 +759,221 @@ def test_a_game_is_completed_only_with_every_achievement(
         "earned_achievements": [],
     }
     assert is_steam_game_completed(game) is expected
+
+
+def _store_answers(store: MagicMock, apps: dict[int, dict[str, Any] | None]) -> None:
+    """Make the store describe each app in `apps`, None meaning it's gone."""
+
+    async def lookup(app_id: int) -> SteamAppLookup | None:
+        if app_id not in apps:
+            return SteamAppLookup(found=True, details=cast(Any, {"type": "game"}))
+        details = apps[app_id]
+        return SteamAppLookup(found=details is not None, details=cast(Any, details))
+
+    store.lookup_app.side_effect = lookup
+
+
+async def test_an_app_that_is_not_a_game_gets_no_rom_and_is_recorded(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    _store_answers(store, {431960: {"type": "game", "genres": [{"id": "57"}]}})
+    steam_api.get_owned_games.return_value = [
+        _game(220, "Half-Life 2"),
+        _game(431960, "Wallpaper Engine"),
+        _game(42690, "Call of Duty: Modern Warfare 3 - Multiplayer"),
+    ]
+
+    result = await sync_steam_library(steam_user)
+
+    assert (result.owned, result.created, result.ignored) == (3, 1, 2)
+    [entry] = db_steam_library_handler.get_entries(steam_user.id)
+    assert entry.steam_app_id == 220
+    apps = db_storefront_apps_handler.get_apps("steam", [431960, 42690])
+    assert (apps[431960].status, apps[431960].reason) == ("ignored", "utility")
+    assert (apps[42690].status, apps[42690].reason) == ("ignored", "separate_part")
+
+
+async def test_the_store_is_asked_about_an_app_once(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    _store_answers(store, {})
+    steam_api.get_owned_games.return_value = [_game(220, "Half-Life 2")]
+    await sync_steam_library(steam_user)
+
+    await sync_steam_library(steam_user)
+
+    store.lookup_app.assert_awaited_once_with(220)
+
+
+async def test_an_app_the_store_did_not_answer_for_is_asked_again(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    steam_api.get_owned_games.return_value = [_game(220, "Half-Life 2")]
+    result = await sync_steam_library(steam_user)
+    assert result.created == 1
+
+    await sync_steam_library(steam_user)
+
+    assert store.lookup_app.await_count == 2
+
+
+async def test_a_store_only_rom_of_an_app_now_ignored_is_deleted(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    steam_api.get_owned_games.return_value = [_game(1, "Tool"), _game(220, "HL2")]
+    await sync_steam_library(steam_user)
+    [tool_entry] = [
+        e
+        for e in db_steam_library_handler.get_entries(steam_user.id)
+        if e.steam_app_id == 1
+    ]
+    _store_answers(store, {1: {"type": "application"}})
+    with patch(
+        "handler.steam_library_handler.STOREFRONT_APP_RECHECK_AFTER", timedelta(0)
+    ):
+        result = await sync_steam_library(steam_user)
+
+    assert result.ignored == 1
+    assert db_rom_handler.get_rom(tool_entry.rom_id) is None
+    assert [
+        e.steam_app_id for e in db_steam_library_handler.get_entries(steam_user.id)
+    ] == [220]
+
+
+async def test_an_ignored_app_keeps_a_rom_that_has_a_file(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    with_file = make_rom(win, "Tool.exe", steam_id=1)
+    _store_answers(store, {1: {"type": "application"}})
+    steam_api.get_owned_games.return_value = [_game(1, "Tool")]
+
+    await sync_steam_library(steam_user)
+
+    assert db_rom_handler.get_rom(with_file.id) is not None
+    [entry] = db_steam_library_handler.get_entries(steam_user.id)
+    assert entry.rom_id == with_file.id
+
+
+async def test_vr_games_carry_their_tags_in_the_name(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    _store_answers(
+        store,
+        {
+            620980: {"type": "game", "categories": [{"id": 54}]},
+            391220: {"type": "game", "categories": [{"id": 53}]},
+        },
+    )
+    steam_api.get_owned_games.return_value = [
+        _game(620980, "Beat Saber"),
+        _game(391220, "Rise of the Tomb Raider"),
+    ]
+
+    await sync_steam_library(steam_user)
+
+    roms = {
+        rom.steam_id: rom
+        for rom in (
+            db_rom_handler.get_rom(e.rom_id)
+            for e in db_steam_library_handler.get_entries(steam_user.id)
+        )
+        if rom is not None
+    }
+    assert roms[620980].fs_name == "Beat Saber (steam-620980) (VR) (Só VR)"
+    assert roms[620980].tags == ["steam-620980", "VR", "Só VR"]
+    assert roms[391220].tags == ["steam-391220", "VR"]
+
+
+async def test_a_manual_rule_retags_an_existing_store_only_rom(
+    steam_api: MagicMock,
+    steam_user: User,
+    win: Platform,
+    rules: StorefrontRules,
+):
+    steam_api.get_owned_games.return_value = [
+        _game(3914860, "Moss: The Forgotten Relic")
+    ]
+    await sync_steam_library(steam_user)
+    cast(dict[str, Any], rules.overrides)["steam"] = {
+        3914860: AppOverride(vr=StorefrontAppVR.ONLY)
+    }
+
+    await sync_steam_library(steam_user)
+
+    [entry] = db_steam_library_handler.get_entries(steam_user.id)
+    rom = db_rom_handler.get_rom(entry.rom_id)
+    assert rom is not None and rom.tags == ["steam-3914860", "VR", "Só VR"]
+
+
+async def test_jogos_and_vr_collections_split_the_library_by_tag(
+    steam_api: MagicMock, steam_user: User, win: Platform, store: MagicMock
+):
+    games = db_collection_handler.add_smart_collection(
+        SmartCollection(
+            name="Jogos",
+            description="",
+            user_id=steam_user.id,
+            filter_criteria={
+                "platform_ids": [win.id],
+                "tags": ["Só VR"],
+                "tags_logic": "none",
+            },
+        )
+    )
+    vr = db_collection_handler.add_smart_collection(
+        SmartCollection(
+            name="VR",
+            description="",
+            user_id=steam_user.id,
+            filter_criteria={"tags": ["VR"], "tags_logic": "any"},
+        )
+    )
+    _store_answers(
+        store,
+        {
+            1: {"type": "game", "categories": [{"id": 54}]},
+            2: {"type": "game", "categories": [{"id": 53}]},
+        },
+    )
+    steam_api.get_owned_games.return_value = [
+        _game(1, "Only VR"),
+        _game(2, "Hybrid"),
+        _game(3, "Flat"),
+    ]
+
+    await sync_steam_library(steam_user)
+
+    rom_ids = {
+        e.steam_app_id: e.rom_id
+        for e in db_steam_library_handler.get_entries(steam_user.id)
+    }
+    games_after = db_collection_handler.get_smart_collection(games.id)
+    vr_after = db_collection_handler.get_smart_collection(vr.id)
+    assert games_after is not None and vr_after is not None
+    assert sorted(games_after.rom_ids) == sorted([rom_ids[2], rom_ids[3]])
+    assert sorted(vr_after.rom_ids) == sorted([rom_ids[1], rom_ids[2]])
+
+
+async def test_a_dlc_shows_on_its_game_and_not_as_a_card(
+    steam_api: MagicMock,
+    steam_user: User,
+    win: Platform,
+    rules: StorefrontRules,
+):
+    cast(dict[str, Any], rules.overrides)["steam"] = {
+        19840: AppOverride(status=StorefrontAppStatus.DLC, parent_app_id=19830)
+    }
+    steam_api.get_owned_games.return_value = [
+        _game(19830, "Rainbow Six 3: Gold Edition"),
+        _game(19840, "Rainbow Six 3: Athena Sword"),
+    ]
+
+    result = await sync_steam_library(steam_user)
+
+    assert (result.created, result.dlc) == (1, 1)
+    [entry] = db_steam_library_handler.get_entries(steam_user.id)
+    rom = db_rom_handler.get_rom(entry.rom_id)
+    assert rom is not None
+    [dlc] = storefront_dlcs(rom)
+    assert (dlc.app_id, dlc.name) == (19840, "Rainbow Six 3: Athena Sword")
+    assert dlc.store_url == "https://store.steampowered.com/app/19840"

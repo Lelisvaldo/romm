@@ -49,6 +49,12 @@ class SteamAchievementsSummary(TypedDict):
     total: int
 
 
+class SteamFullGame(TypedDict):
+    # Sent as a string.
+    appid: str | int
+    name: NotRequired[str]
+
+
 class SteamAppDetails(TypedDict):
     type: str
     name: str
@@ -71,6 +77,8 @@ class SteamAppDetails(TypedDict):
     release_date: NotRequired[SteamReleaseDate]
     controller_support: NotRequired[str]
     achievements: NotRequired[SteamAchievementsSummary]
+    # The game a DLC or soundtrack belongs to.
+    fullgame: NotRequired[SteamFullGame]
 
 
 class SteamAppDetailsEnvelope(TypedDict):

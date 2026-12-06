@@ -47,6 +47,7 @@ from models.rom import (
     RomFile,
     RomFileCategory,
     RomNote,
+    RomStorefront,
     RomUserStatus,
     SaveTargetLayout,
 )
@@ -683,6 +684,35 @@ class UserCollectionSchema(BaseModel):
         ]
 
 
+class StorefrontDlcSchema(BaseModel):
+    """A DLC a store sells for the game, shown on its page instead of as a card."""
+
+    app_id: int
+    name: str
+    storefront: str
+    cover_url: str
+    store_url: str
+
+
+def storefront_dlcs(db_rom: Rom) -> list[StorefrontDlcSchema]:
+    from adapters.services.steam import STEAM_HEADER_IMAGE_URL
+    from handler.database import db_storefront_apps_handler
+
+    if db_rom.steam_id is None:
+        return []
+    storefront = RomStorefront.STEAM.value
+    return [
+        StorefrontDlcSchema(
+            app_id=app.app_id,
+            name=app.name,
+            storefront=storefront,
+            cover_url=STEAM_HEADER_IMAGE_URL.format(app_id=app.app_id),
+            store_url=f"https://store.steampowered.com/app/{app.app_id}",
+        )
+        for app in db_storefront_apps_handler.get_dlcs(storefront, db_rom.steam_id)
+    ]
+
+
 class DetailedRomSchema(RomSchema):
     user_saves: list[SaveSchema]
     user_states: list[StateSchema]
@@ -694,6 +724,7 @@ class DetailedRomSchema(RomSchema):
     all_user_notes: list[UserNoteSchema]
     # What the caller can ask a `?format=` download of the rom's single file for.
     download_formats: list[str]
+    storefront_dlcs: list[StorefrontDlcSchema]
 
     @classmethod
     def from_orm_with_request(cls, db_rom: Rom, request: Request) -> DetailedRomSchema:
@@ -815,6 +846,8 @@ class DetailedRomSchema(RomSchema):
             )
             for s in shared_states
         ]
+
+        db_rom.storefront_dlcs = storefront_dlcs(db_rom)  # type: ignore[attr-defined]
 
         return cls.model_validate(db_rom)
 

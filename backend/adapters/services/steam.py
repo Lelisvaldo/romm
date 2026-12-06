@@ -1,7 +1,7 @@
 import json
 import re
 from collections.abc import Mapping
-from typing import Final
+from typing import Final, NamedTuple
 
 import aiohttp
 import yarl
@@ -55,6 +55,11 @@ STEAM_HEADER_IMAGE_URL = (
     "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
     "{app_id}/header.jpg"
 )
+
+
+class SteamAppLookup(NamedTuple):
+    found: bool
+    details: SteamAppDetails | None
 
 
 class SteamService:
@@ -141,6 +146,23 @@ class SteamService:
 
         Returns None when Steam has no such app, or it is locked for `country`.
         """
+        lookup = await self.lookup_app(
+            app_id, country=country, language=language, filters=filters
+        )
+        return lookup.details if lookup else None
+
+    async def lookup_app(
+        self,
+        app_id: int,
+        *,
+        country: str = "us",
+        language: str = "en",
+        filters: str | None = None,
+    ) -> SteamAppLookup | None:
+        """Ask the store about one app, telling a missing app from no answer.
+
+        Returns None when the store didn't answer, so the app's state is unknown.
+        """
         query = {"appids": str(app_id), "cc": country, "l": language}
         if filters:
             query["filters"] = filters
@@ -153,9 +175,10 @@ class SteamService:
         if envelope is None and len(response) == 1:
             envelope = self._envelope_keyed_by_another_id(response, app_id)
         if not envelope or not envelope.get("success"):
-            return None
+            return SteamAppLookup(found=False, details=None)
 
-        return envelope.get("data")
+        details = envelope.get("data")
+        return SteamAppLookup(found=details is not None, details=details)
 
     @staticmethod
     def _envelope_keyed_by_another_id(

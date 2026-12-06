@@ -109,6 +109,59 @@ class DBSteamLibraryHandler(DBBaseHandler):
         return StoreOnlyRoms(rom_ids=rom_ids, created_ids=created)
 
     @begin_session
+    def delete_store_only_roms(
+        self, rom_ids: Collection[int], session: Session = INJECTED_SESSION
+    ) -> list[int]:
+        """Delete the store-only roms among `rom_ids`, leaving any with a file.
+
+        Returns:
+            The ids of the deleted roms.
+        """
+        deleted: list[int] = []
+        for chunk in batched(rom_ids, STEAM_ID_CHUNK_SIZE, strict=False):
+            ids = list(
+                session.scalars(
+                    select(Rom.id).where(Rom.id.in_(chunk), Rom.storefront.is_not(None))
+                ).all()
+            )
+            if ids:
+                session.execute(
+                    delete(Rom)
+                    .where(Rom.id.in_(ids))
+                    .execution_options(synchronize_session=False)
+                )
+            deleted.extend(ids)
+        return deleted
+
+    @begin_session
+    def rename_store_only_roms(
+        self,
+        names: Mapping[int, tuple[str, list[str]]],
+        session: Session = INJECTED_SESSION,
+    ) -> list[int]:
+        """Give store-only roms a new `fs_name` and the tags it carries.
+
+        Args:
+            names: Each rom id's new fs_name and tags.
+
+        Returns:
+            The ids of the roms that changed.
+        """
+        changed: list[int] = []
+        for chunk in batched(names, STEAM_ID_CHUNK_SIZE, strict=False):
+            for rom in session.scalars(
+                select(Rom).where(Rom.id.in_(chunk), Rom.storefront.is_not(None))
+            ).all():
+                fs_name, tags = names[rom.id]
+                if rom.fs_name == fs_name and (rom.tags or []) == tags:
+                    continue
+                # Set through the ORM, so the columns derived from it follow.
+                rom.fs_name = fs_name
+                rom.tags = tags
+                changed.append(rom.id)
+        return changed
+
+    @begin_session
     def get_unmatched_store_only_rom_ids(
         self, rom_ids: Sequence[int], session: Session = INJECTED_SESSION
     ) -> list[int]:

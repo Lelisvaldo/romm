@@ -3,12 +3,12 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Final, TypedDict, cast
 
 from rq.exceptions import DuplicateJobError
 
-from adapters.services.steam import SteamWebAPIError, SteamWebApiService
+from adapters.services.steam import SteamService, SteamWebAPIError, SteamWebApiService
 from adapters.services.steam_types import (
     SteamOwnedGame,
     SteamPlayerAchievement,
@@ -21,16 +21,26 @@ from handler.database import (
     db_platform_handler,
     db_rom_handler,
     db_steam_library_handler,
+    db_storefront_apps_handler,
     db_user_handler,
 )
-from handler.filesystem import fs_platform_handler
+from handler.filesystem import fs_platform_handler, fs_rom_handler
 from handler.metadata.steam_handler import STEAM_PLATFORMS
 from handler.redis_handler import low_prio_queue, redis_lock
 from handler.scan_handler import build_physical_fs_path, scan_platform
+from handler.storefront_rules import (
+    AppVerdict,
+    StoreAppFacts,
+    StorefrontRules,
+    classify_steam_app,
+    load_storefront_rules,
+    steam_facts,
+)
 from logger.logger import log
 from models.platform import Platform
 from models.rom import Rom, RomStorefront, RomUserStatus
 from models.steam_library import SteamLibraryEntry
+from models.storefront_app import StorefrontApp, StorefrontAppStatus, StorefrontAppVR
 from models.user import User
 from tasks.registry import SYNC_STEAM_LIBRARIES_SPEC
 from utils import int_or_none
@@ -45,6 +55,11 @@ STEAM_LIBRARY_PLATFORM_LOCK_TIMEOUT_SECONDS: Final = 300
 
 STEAM_ID64_RE: Final = re.compile(r"^7656119\d{10}$")
 
+# How long a store's word on an app holds before the next sync asks again.
+STOREFRONT_APP_RECHECK_AFTER: Final = timedelta(days=30)
+# Classified apps written per batch, so a sync cut short keeps what it learned.
+STOREFRONT_APP_SAVE_BATCH: Final = 20
+
 
 class SteamLibraryError(Exception):
     """A Steam account can't be linked or synced, worded for the user."""
@@ -56,6 +71,9 @@ class SteamSyncResult:
     linked: int = 0
     created: int = 0
     removed: int = 0
+    # Owned apps that get no card: ignored ones and DLC.
+    ignored: int = 0
+    dlc: int = 0
     # Store-only roms no metadata source matched yet, new ones included.
     unmatched_rom_ids: list[int] = field(default_factory=list)
 
@@ -209,16 +227,38 @@ async def steam_library_platform() -> Platform:
         ) from exc
 
 
-def _store_only_rom(platform: Platform, game: SteamOwnedGame) -> Rom:
+def _owned_game_name(game: SteamOwnedGame) -> str:
+    return game.get("name") or f"Steam app {game['appid']}"
+
+
+def _store_only_fs_name(game: SteamOwnedGame, tags: Sequence[str]) -> str:
+    # The steam tag lets the Steam provider match by id, as it does for files,
+    # and the others survive a rescan, which reads tags off the name.
+    labels = "".join(f" ({tag})" for tag in tags)
+    return sanitize_filename(
+        f"{_owned_game_name(game)} (steam-{game['appid']}){labels}"
+    )
+
+
+def _store_only_name_and_tags(
+    game: SteamOwnedGame, tags: Sequence[str]
+) -> tuple[str, list[str]]:
+    fs_name = _store_only_fs_name(game, tags)
+    return fs_name, fs_rom_handler.parse_tags(fs_name).other_tags
+
+
+def _store_only_rom(
+    platform: Platform, game: SteamOwnedGame, tags: Sequence[str]
+) -> Rom:
     app_id = game["appid"]
-    name = game.get("name") or f"Steam app {app_id}"
+    fs_name, fs_tags = _store_only_name_and_tags(game, tags)
     return Rom(
         platform_id=platform.id,
-        # The tag lets the Steam provider match by id, as it does for files.
-        fs_name=sanitize_filename(f"{name} (steam-{app_id})"),
+        fs_name=fs_name,
+        tags=fs_tags,
         fs_path=build_physical_fs_path(platform, subdir=STEAM_FS_SUBDIR),
         fs_size_bytes=0,
-        name=name,
+        name=_owned_game_name(game),
         steam_id=app_id,
         storefront=RomStorefront.STEAM,
         url_cover="",
@@ -231,6 +271,83 @@ def _last_played(game: SteamOwnedGame) -> datetime | None:
     # Steam sends 0 for a game never played.
     timestamp = game.get("rtime_last_played")
     return datetime.fromtimestamp(timestamp, timezone.utc) if timestamp else None
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    # MariaDB reads timezone-aware columns back naive.
+    if value is None or value.tzinfo is not None:
+        return value
+    return value.replace(tzinfo=timezone.utc)
+
+
+def _stored_facts(app: StorefrontApp) -> StoreAppFacts:
+    return StoreAppFacts(
+        found=app.store_found,
+        app_type=app.store_type,
+        category_ids=frozenset(app.store_category_ids or []),
+        genres=frozenset(app.store_genres or []),
+        parent_app_id=app.store_parent_app_id,
+    )
+
+
+def _store_facts(app: StorefrontApp, facts: StoreAppFacts, now: datetime) -> None:
+    app.store_found = facts.found
+    app.store_type = facts.app_type
+    app.store_category_ids = sorted(facts.category_ids)
+    app.store_genres = sorted(facts.genres)
+    app.store_parent_app_id = facts.parent_app_id
+    app.checked_at = now
+
+
+def _new_storefront_app(app_id: int) -> StorefrontApp:
+    return StorefrontApp(
+        storefront=RomStorefront.STEAM.value,
+        app_id=app_id,
+        store_category_ids=[],
+        store_genres=[],
+        status=StorefrontAppStatus.GAME,
+        vr=StorefrontAppVR.NONE,
+    )
+
+
+async def classify_steam_apps(
+    games: Sequence[SteamOwnedGame], rules: StorefrontRules
+) -> dict[int, AppVerdict]:
+    """Classify each owned app, asking the store about the ones it wasn't asked lately."""
+    storefront = RomStorefront.STEAM.value
+    known = db_storefront_apps_handler.get_apps(
+        storefront, [game["appid"] for game in games]
+    )
+    store = SteamService()
+    now = datetime.now(timezone.utc)
+    stale_before = now - STOREFRONT_APP_RECHECK_AFTER
+    verdicts: dict[int, AppVerdict] = {}
+    pending: list[StorefrontApp] = []
+    for game in games:
+        app_id = game["appid"]
+        app = known.get(app_id) or _new_storefront_app(app_id)
+        checked_at = _as_utc(app.checked_at)
+        if checked_at is None or checked_at < stale_before:
+            lookup = await store.lookup_app(app_id)
+            if lookup is not None:
+                _store_facts(app, steam_facts(lookup.details, found=lookup.found), now)
+
+        name = _owned_game_name(game)
+        verdict = classify_steam_app(
+            name, _stored_facts(app), rules.override_for(storefront, app_id)
+        )
+        verdicts[app_id] = verdict
+        app.name = name
+        app.status = verdict.status
+        app.reason = verdict.reason
+        app.vr = verdict.vr
+        app.parent_app_id = verdict.parent_app_id
+        pending.append(app)
+        if len(pending) >= STOREFRONT_APP_SAVE_BATCH:
+            db_storefront_apps_handler.save_apps(pending)
+            pending = []
+    db_storefront_apps_handler.save_apps(pending)
+    return verdicts
 
 
 async def sync_steam_library(user: User) -> SteamSyncResult:
@@ -254,17 +371,48 @@ async def sync_steam_library(user: User) -> SteamSyncResult:
             "Game details to Public in Steam's privacy settings"
         )
 
+    rules = load_storefront_rules()
+    verdicts = await classify_steam_apps(games, rules)
     platform = await steam_library_platform()
     rom_ids = db_steam_library_handler.get_rom_ids_by_steam_app_id(
         [slug.value for slug in STEAM_PLATFORMS],
         [game["appid"] for game in games],
     )
-    result = SteamSyncResult(owned=len(games), linked=len(rom_ids))
+    result = SteamSyncResult(owned=len(games))
+
+    # An app that isn't a game loses its store-only card; a file keeps its rom.
+    excluded = {
+        app_id: verdict
+        for app_id, verdict in verdicts.items()
+        if verdict.status != StorefrontAppStatus.GAME
+    }
+    result.ignored = sum(
+        v.status == StorefrontAppStatus.IGNORED for v in excluded.values()
+    )
+    result.dlc = len(excluded) - result.ignored
+    deleted_ids = db_steam_library_handler.delete_store_only_roms(
+        [rom_ids[app_id] for app_id in excluded if app_id in rom_ids]
+    )
+    deleted = set(deleted_ids)
+    rom_ids = {
+        app_id: rom_id for app_id, rom_id in rom_ids.items() if rom_id not in deleted
+    }
+    games_kept = [game for game in games if game["appid"] not in excluded]
+    result.linked = len(rom_ids)
+
+    tags = {game["appid"]: rules.tags_for(verdicts[game["appid"]]) for game in games}
+    renamed_ids = db_steam_library_handler.rename_store_only_roms(
+        {
+            rom_ids[game["appid"]]: _store_only_name_and_tags(game, tags[game["appid"]])
+            for game in games_kept
+            if game["appid"] in rom_ids
+        }
+    )
 
     store_only = db_steam_library_handler.add_store_only_roms(
         [
-            _store_only_rom(platform, game)
-            for game in games
+            _store_only_rom(platform, game, tags[game["appid"]])
+            for game in games_kept
             if game["appid"] not in rom_ids
         ]
     )
@@ -289,7 +437,7 @@ async def sync_steam_library(user: User) -> SteamSyncResult:
         )
     result.removed = len(changes.removed)
     _refresh_ownership_collections(user.id, [*changes.added, *changes.removed])
-    _refresh_library_collections(store_only.created_ids)
+    _refresh_library_collections([*store_only.created_ids, *renamed_ids, *deleted_ids])
     result.unmatched_rom_ids = (
         db_steam_library_handler.get_unmatched_store_only_rom_ids(
             [entry.rom_id for entry in entries]

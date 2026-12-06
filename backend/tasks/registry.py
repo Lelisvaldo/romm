@@ -213,6 +213,8 @@ SYNC_STEAM_LIBRARIES_SPEC: Final = TaskSpec(
     title="Steam library sync",
     description="Imports the games each linked Steam account owns",
     task_type=TaskType.UPDATE,
+    # A first sync asks the store about every owned app, at its rate limit.
+    timeout=max(TASK_TIMEOUT, 30 * 60),
     enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
     cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
 )
