@@ -184,6 +184,7 @@ export function detailedRomFixture(
     user_collections: [],
     all_user_notes: [],
     download_formats: [],
+    storefront_dlcs: [],
     ...overrides,
   };
 }

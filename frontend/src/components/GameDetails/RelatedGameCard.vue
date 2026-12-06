@@ -29,14 +29,16 @@ import type { SimpleRom } from "@/stores/roms";
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ game: IGDBRelatedGame }>();
+// A store DLC the user owns links to its store page instead of IGDB.
+const props = defineProps<{ game: IGDBRelatedGame; storeUrl?: string }>();
 
 const { t } = useI18n();
 const router = useRouter();
 const romId = ref<number | null>(null);
-const inLibrary = computed(() => romId.value !== null);
+const inLibrary = computed(() => romId.value !== null || !!props.storeUrl);
 
 onMounted(async () => {
+  if (props.storeUrl) return;
   try {
     const res = await romApi.getRomByMetadataProvider({
       field: "igdb_id",
@@ -180,8 +182,12 @@ const syntheticRom = computed<SimpleRom>(() => ({
 // Static-mode GameCard emits @click for the consumer. Resolve the
 // destination based on the IGDB → RomM lookup result.
 function onClick(e: MouseEvent) {
-  if (inLibrary.value) {
+  if (romId.value !== null) {
     void router.push(`/rom/${romId.value}`);
+    return;
+  }
+  if (props.storeUrl) {
+    window.open(props.storeUrl, "_blank", "noopener,noreferrer");
     return;
   }
   // Open the IGDB external link in a new tab, preserves the current

@@ -24,6 +24,7 @@ import type {
   IGDBRelatedGame,
   RomHLTBMetadata,
   SimilarRomSchema,
+  StorefrontDlcSchema,
   UserCollectionSchema,
 } from "@/__generated__";
 import CollectionTile, {
@@ -61,6 +62,7 @@ const props = defineProps<{
   version: string | null;
   expansions: IGDBRelatedGame[];
   dlcs: IGDBRelatedGame[];
+  storeDlcs?: StorefrontDlcSchema[];
   remakes: IGDBRelatedGame[];
   remasters: IGDBRelatedGame[];
   ports: IGDBRelatedGame[];
@@ -155,11 +157,14 @@ const userCollectionTiles = computed<CollectionTileEntry[]>(() =>
   }),
 );
 
+const storeDlcs = computed(() => props.storeDlcs ?? []);
+
 // Related: show the panel only if at least one section has items.
 const hasRelated = computed(
   () =>
     props.expansions.length +
       props.dlcs.length +
+      storeDlcs.value.length +
       props.remakes.length +
       props.remasters.length +
       props.ports.length +
@@ -341,12 +346,12 @@ const coverSource = computed(() => {
         </h4>
         <RelatedGamesGrid title="" :items="expansions" />
       </div>
-      <div v-if="dlcs.length" class="overview-tab__section">
+      <div v-if="dlcs.length || storeDlcs.length" class="overview-tab__section">
         <h4 class="overview-tab__section-heading">
           <RIcon icon="mdi-package-variant-closed" size="14" />
           {{ t("rom.related-dlc") }}
         </h4>
-        <RelatedGamesGrid title="" :items="dlcs" />
+        <RelatedGamesGrid title="" :items="dlcs" :store-items="storeDlcs" />
       </div>
       <div v-if="remakes.length" class="overview-tab__section">
         <h4 class="overview-tab__section-heading">

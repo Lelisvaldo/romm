@@ -6,23 +6,43 @@
 // tab? Render this component multiple times: one per section. Each
 // card is a RelatedGameCard, which owns the per-card cross-reference
 // against the local RomM library: so this grid stays a thin renderer.
-import type { IGDBRelatedGame } from "@/__generated__";
+import type { IGDBRelatedGame, StorefrontDlcSchema } from "@/__generated__";
 import RelatedGameCard from "@/components/GameDetails/RelatedGameCard.vue";
 
 defineOptions({ inheritAttrs: false });
 
-defineProps<{
-  title?: string;
-  items: IGDBRelatedGame[];
-}>();
+withDefaults(
+  defineProps<{
+    title?: string;
+    items: IGDBRelatedGame[];
+    storeItems?: StorefrontDlcSchema[];
+  }>(),
+  { title: "", storeItems: () => [] },
+);
+
+function asRelatedGame(dlc: StorefrontDlcSchema): IGDBRelatedGame {
+  return {
+    id: dlc.app_id,
+    name: dlc.name,
+    slug: "",
+    type: "dlc",
+    cover_url: dlc.cover_url,
+  };
+}
 </script>
 
 <template>
-  <section v-if="items.length" class="r-related">
+  <section v-if="items.length || storeItems.length" class="r-related">
     <h3 v-if="title" class="r-related__title">
       {{ title }}
     </h3>
     <div class="r-related__grid">
+      <RelatedGameCard
+        v-for="d in storeItems"
+        :key="`${d.storefront}-${d.app_id}`"
+        :game="asRelatedGame(d)"
+        :store-url="d.store_url"
+      />
       <RelatedGameCard v-for="g in items" :key="g.id" :game="g" />
     </div>
   </section>

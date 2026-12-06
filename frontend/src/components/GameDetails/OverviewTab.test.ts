@@ -144,6 +144,23 @@ describe("OverviewTab related games", () => {
       "rom.related-ports",
     );
   });
+
+  it("shows a store DLC in the DLC section when IGDB knows none", () => {
+    const storeDlcs = [
+      {
+        app_id: 19840,
+        name: "Athena Sword",
+        storefront: "steam",
+        cover_url: "",
+        store_url: "https://store.steampowered.com/app/19840",
+      },
+    ];
+    const wrapper = mount({ storeDlcs });
+
+    expect(wrapper.text()).toContain("rom.related-dlc");
+    const grid = wrapper.findComponent({ name: "RelatedGamesGrid" });
+    expect(grid.props("storeItems")).toEqual(storeDlcs);
+  });
 });
 
 describe("OverviewTab similar games", () => {

@@ -390,6 +390,7 @@ const activeTab = computed({
             :version="currentRom.version ?? null"
             :expansions="expansions"
             :dlcs="dlcs"
+            :store-dlcs="currentRom.storefront_dlcs"
             :remakes="remakes"
             :remasters="remasters"
             :ports="ports"

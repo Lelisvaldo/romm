@@ -287,6 +287,7 @@ export type { SteamLoginSchema } from './models/SteamLoginSchema';
 export type { SteamPlatforms } from './models/SteamPlatforms';
 export type { SteamProgression } from './models/SteamProgression';
 export type { SteamUserGameProgression } from './models/SteamUserGameProgression';
+export type { StorefrontDlcSchema } from './models/StorefrontDlcSchema';
 export type { StreamingConfigSchema } from './models/StreamingConfigSchema';
 export type { StreamingContainerSchema } from './models/StreamingContainerSchema';
 export type { StreamStatePicksSchema } from './models/StreamStatePicksSchema';
