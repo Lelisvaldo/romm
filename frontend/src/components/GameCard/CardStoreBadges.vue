@@ -24,6 +24,7 @@ const vrLevel = computed(() =>
       v-for="store in storefronts"
       :key="store"
       :storefront="store"
+      compact
     />
     <VrBadge v-if="vrLevel" :level="vrLevel" />
   </div>

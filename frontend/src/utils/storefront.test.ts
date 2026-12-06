@@ -159,7 +159,8 @@ describe("storefrontIcon", () => {
   it("uses a store's own mark where MDI has one", () => {
     expect(storefrontIcon("steam")).toBe("mdi-steam");
     expect(storefrontIcon("xbox")).toBe("mdi-microsoft-xbox");
-    expect(storefrontIcon("gog")).toBe("mdi-storefront-outline");
+    expect(storefrontIcon("gog")).toBe("mdi-gog");
+    expect(storefrontIcon("epic")).toBe("mdi-storefront-outline");
     expect(storefrontIcon(null)).toBe("mdi-storefront-outline");
   });
 });

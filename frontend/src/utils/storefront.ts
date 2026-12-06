@@ -1,4 +1,5 @@
 import type { StorefrontCopySchema, StorefrontsDict } from "@/__generated__";
+import { storefrontLogo } from "@/utils/storefrontLogos";
 
 export type VrLevel = "only" | "optional";
 
@@ -7,21 +8,18 @@ const STOREFRONT_NAMES: Record<string, string> = {
   gog: "GOG",
   epic: "Epic",
   xbox: "Xbox",
+  battlenet: "Battle.net",
+  ea: "EA",
+  ubisoft: "Ubisoft",
 };
 
-/** The store's display name, its slug when it isn't a known one. */
-/** The icon for a store's launcher; MDI has a Steam mark but none for GOG. */
-const STOREFRONT_ICONS: Record<string, string> = {
-  steam: "mdi-steam",
-  xbox: "mdi-microsoft-xbox",
-};
-
+/** The icon for a store's launcher button: its MDI mark, or a generic store. */
 export function storefrontIcon(storefront: string | null): string {
-  return (
-    (storefront && STOREFRONT_ICONS[storefront]) || "mdi-storefront-outline"
-  );
+  const logo = storefront ? storefrontLogo(storefront) : null;
+  return logo?.kind === "mdi" ? logo.icon : "mdi-storefront-outline";
 }
 
+/** The store's display name, its slug when it isn't a known one. */
 export function storefrontName(storefront: string): string {
   return STOREFRONT_NAMES[storefront] ?? storefront;
 }

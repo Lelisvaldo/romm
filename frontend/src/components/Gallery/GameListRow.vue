@@ -651,6 +651,7 @@ function onRowPointerDown(e: PointerEvent) {
             v-for="store in storeSummary?.storefronts ?? []"
             :key="store"
             :storefront="store"
+            compact
           />
           <span v-if="!storeSummary?.storefronts.length">—</span>
         </div>
