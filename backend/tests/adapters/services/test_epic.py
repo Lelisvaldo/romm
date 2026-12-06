@@ -93,5 +93,16 @@ def test_dlc_is_not_a_game():
     assert item.slug is None
 
 
+def test_digital_extras_are_not_a_game():
+    item = catalog_item_from(
+        {
+            "title": "Death Stranding Content",
+            "categories": [{"path": "digitalextras"}, {"path": "games"}],
+        }
+    )
+
+    assert not item.is_game
+
+
 def test_the_launch_ref_joins_the_three_ids():
     assert EpicLibraryItem("ns", "cat", "App").launch_ref == "ns:cat:App"

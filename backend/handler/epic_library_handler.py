@@ -2,7 +2,7 @@
 
 import hashlib
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Final, cast
@@ -126,6 +126,35 @@ async def _catalog(
     return games, skipped
 
 
+def _extras(
+    games: Mapping[int, EpicCatalogItem],
+    titles: Mapping[int, str],
+    items: Mapping[int, EpicLibraryItem],
+) -> set[int]:
+    """New games named after another game of the same product, like its bonus content.
+
+    Epic files some of these as games with no tag saying otherwise.
+
+    Args:
+        titles: The title of every game the account owns, new or already imported.
+    """
+    extras: set[int] = set()
+    for app_id, game in games.items():
+        namespace = items[app_id].namespace
+        for other_id, other in titles.items():
+            if (
+                other
+                and other_id != app_id
+                and items[other_id].namespace == namespace
+                and len(game.title) > len(other)
+                and game.title.startswith(other)
+                and not game.title[len(other)].isalnum()
+            ):
+                extras.add(app_id)
+                break
+    return extras
+
+
 async def sync_epic_library(user: User) -> EpicSyncResult:
     """Make the user's Epic library entries match what their account owns.
 
@@ -155,10 +184,18 @@ async def sync_epic_library(user: User) -> EpicSyncResult:
     known = db_storefront_library_handler.get_rom_ids_by_app_id(EPIC, list(items))
     unknown = [item for app_id, item in items.items() if app_id not in known]
     games, skipped = await _catalog(service, tokens, unknown)
+    platform_roms = db_storefront_library_handler.get_platform_roms_by_name(platform.id)
+    rom_names = {rom_id: name or fs_name for rom_id, name, fs_name in platform_roms}
+    titles = {
+        **{app_id: rom_names.get(rom_id, "") for app_id, rom_id in known.items()},
+        **{app_id: game.title for app_id, game in games.items()},
+    }
+    extras = _extras(games, titles, items)
+    games = {app_id: game for app_id, game in games.items() if app_id not in extras}
+    skipped += len(extras)
 
     matched = match_by_name(
-        {app_id: game.title for app_id, game in games.items()},
-        db_storefront_library_handler.get_platform_roms_by_name(platform.id),
+        {app_id: game.title for app_id, game in games.items()}, platform_roms
     )
     created = db_storefront_library_handler.add_store_only_roms(
         {

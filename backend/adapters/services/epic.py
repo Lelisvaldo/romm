@@ -142,7 +142,9 @@ def catalog_item_from(body: dict[str, Any]) -> EpicCatalogItem:
     slug = (attributes.get("com.epicgames.app.productSlug") or {}).get("value")
     return EpicCatalogItem(
         title=str(body.get("title") or ""),
-        is_game="games" in categories and not body.get("mainGameItem"),
+        is_game="games" in categories
+        and "digitalextras" not in categories
+        and not body.get("mainGameItem"),
         cover_url=str(cover or ""),
         slug=str(slug).strip("/") or None if slug else None,
     )

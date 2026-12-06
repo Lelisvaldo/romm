@@ -37,8 +37,8 @@ def _tokens(expires_at: float = 10**12) -> dict[str, object]:
     }
 
 
-def _item(name: str) -> EpicLibraryItem:
-    return EpicLibraryItem(f"ns-{name}", f"cat-{name}", name)
+def _item(name: str, namespace: str | None = None) -> EpicLibraryItem:
+    return EpicLibraryItem(namespace or f"ns-{name}", f"cat-{name}", name)
 
 
 def _game(title: str, is_game: bool = True) -> EpicCatalogItem:
@@ -124,6 +124,44 @@ async def test_sync_adds_store_only_games_and_skips_the_rest(
         "?action=launch&silent=true"
     )
     assert copy.store_url == "https://store.epicgames.com/"
+
+
+async def test_bonus_content_named_after_its_game_is_skipped(
+    epic: MagicMock, epic_user: User, win: Platform
+):
+    titles = {
+        "Ginger": "Cyberpunk 2077",
+        "Bonus": "Cyberpunk 2077 Bonus Content",
+        "Other": "Cyberpunk 2077 Fan Remake",
+    }
+    epic.get_library.return_value = [
+        _item("Ginger", "cp"),
+        _item("Bonus", "cp"),
+        _item("Other", "elsewhere"),
+    ]
+    epic.get_catalog_item.side_effect = lambda tokens, item: _game(
+        titles[item.app_name]
+    )
+
+    result = await sync_epic_library(epic_user)
+
+    assert (result.created, result.skipped) == (2, 1)
+    names = {db_rom_handler.get_rom(rom_id).name for rom_id in result.new_rom_ids}
+    assert names == {"Cyberpunk 2077", "Cyberpunk 2077 Fan Remake"}
+
+
+async def test_bonus_content_is_skipped_once_its_game_is_known(
+    epic: MagicMock, epic_user: User, win: Platform
+):
+    epic.get_library.return_value = [_item("Ginger", "cp")]
+    epic.get_catalog_item.return_value = _game("Cyberpunk 2077")
+    await sync_epic_library(epic_user)
+    epic.get_library.return_value = [_item("Ginger", "cp"), _item("Bonus", "cp")]
+    epic.get_catalog_item.return_value = _game("Cyberpunk 2077 Bonus Content")
+
+    result = await sync_epic_library(epic_user)
+
+    assert (result.created, result.skipped) == (0, 1)
 
 
 async def test_sync_puts_a_game_owned_on_steam_too_on_its_rom(
