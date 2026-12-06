@@ -518,6 +518,10 @@ class SteamHandler(MetadataHandler):
             url_cover, achievements = await cover, []
         if achievements:
             metadata["achievements"] = achievements
+        # A timestamp, unlike the store page's date, which is written in its language.
+        released = item.get("release", {}).get("steam_release_date") if item else None
+        if released:
+            metadata["first_release_date"] = released
 
         rom = SteamRom(
             steam_id=app_id,

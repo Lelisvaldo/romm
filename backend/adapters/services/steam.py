@@ -216,7 +216,7 @@ class SteamService:
         query = {
             "ids": [{"appid": app_id}],
             "context": {"language": language, "country_code": country},
-            "data_request": {"include_assets": True},
+            "data_request": {"include_assets": True, "include_release": True},
         }
         url = yarl.URL(STEAM_STORE_ITEMS_URL).with_query(input_json=json.dumps(query))
         response = await self._request(

@@ -25,11 +25,16 @@ class SteamStoreItemAssets(TypedDict):
     library_capsule_2x: NotRequired[str]
 
 
+class SteamStoreItemRelease(TypedDict):
+    steam_release_date: NotRequired[int]
+
+
 class SteamStoreItem(TypedDict):
     appid: NotRequired[int]
     success: int
     name: NotRequired[str]
     assets: NotRequired[SteamStoreItemAssets]
+    release: NotRequired[SteamStoreItemRelease]
 
 
 class SteamStoreItems(TypedDict):

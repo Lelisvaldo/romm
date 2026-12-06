@@ -216,16 +216,28 @@ async def test_a_game_without_a_portrait_capsule_gets_no_cover():
     assert rom["url_cover"] == ""
 
 
-async def test_the_store_item_gives_the_cover_and_the_english_name():
+async def test_the_store_item_gives_the_cover_name_and_release_date():
     handler, service = _handler(
-        details=cast(SteamAppDetails, {**CYBERPUNK, "name": "Cyberpunk 2077 (pt)"})
+        details=cast(
+            SteamAppDetails,
+            {
+                **CYBERPUNK,
+                "name": "Cyberpunk 2077 (pt)",
+                "release_date": {"coming_soon": False, "date": "10 dez. 2020"},
+            },
+        )
     )
-    item = {"success": 1, "name": "Cyberpunk 2077"}
+    item = {
+        "success": 1,
+        "name": "Cyberpunk 2077",
+        "release": {"steam_release_date": 1607558400},
+    }
     service.get_store_item = AsyncMock(return_value=item)
 
     rom = await handler.get_rom_by_id(1091500)
 
     assert rom["name"] == "Cyberpunk 2077"
+    assert rom["steam_metadata"]["first_release_date"] == 1607558400
     service.get_library_capsule_url.assert_awaited_once_with(1091500, item)
 
 
