@@ -7,7 +7,11 @@ import StorefrontBadge from "@/components/shared/StorefrontBadge.vue";
 import { RIcon } from "@/lib";
 import storeHeartbeat from "@/stores/heartbeat";
 import type { SimpleRom } from "@/stores/roms";
-import { romStoreSummary, romVrLevel } from "@/utils/storefront";
+import {
+  COVER_MARK_SIZE,
+  romStoreSummary,
+  romVrLevel,
+} from "@/utils/storefront";
 
 const props = defineProps<{ rom: SimpleRom }>();
 
@@ -30,11 +34,12 @@ const vrLabel = computed(() =>
       :key="store"
       :storefront="store"
       compact
+      :logo-size="COVER_MARK_SIZE"
     />
     <RIcon
       v-if="vrLevel"
       icon="mdi-virtual-reality"
-      size="18"
+      :size="COVER_MARK_SIZE"
       class="card-store-badges__vr"
       :class="`card-store-badges__vr--${vrLevel}`"
       role="img"

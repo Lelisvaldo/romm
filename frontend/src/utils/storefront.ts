@@ -135,3 +135,6 @@ export function romStoreSummary(rom: StoreOwnedRom): StoreSummary {
     owned: copies.length > 0,
   };
 }
+
+// Size of the store, VR and PC marks on a game cover, in px.
+export const COVER_MARK_SIZE = 15;

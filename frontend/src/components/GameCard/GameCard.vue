@@ -61,6 +61,7 @@ import RTooltip from "@/lib/structural/RTooltip/RTooltip.vue";
 import storeGallerySelection from "@/stores/gallerySelection";
 import type { SimpleRom } from "@/stores/roms";
 import { smallPlatformMdiIcon } from "@/utils/platformIcons";
+import { COVER_MARK_SIZE } from "@/utils/storefront";
 
 defineOptions({ inheritAttrs: false });
 
@@ -486,7 +487,7 @@ function onCardKeydown(e: KeyboardEvent) {
             <RIcon
               v-if="showPlatformIcon && platformMdiIcon"
               :icon="platformMdiIcon"
-              size="18"
+              :size="COVER_MARK_SIZE"
               class="r-gc__platform-mark"
               role="img"
               :aria-label="platformShort"
@@ -697,8 +698,7 @@ function onCardKeydown(e: KeyboardEvent) {
    inherit any stretched cross-axis sizing. `line-height: 0` kills the
    stray baseline gap an inline-block image would otherwise add at the
    bottom (cause of the "not centred" feel even at small sizes). */
-/* Bottom bar: store logos and the PC mark pinned bottom-right on one 18px
-   line; the playtime pill sits left of them, or on the line above when
+/* Bottom bar: store logos and the PC mark pinned bottom-right on one line; the playtime pill sits left of them, or on the line above when
    they don't fit (row-reverse + wrap-reverse). */
 .r-gc__bottom {
   position: absolute;

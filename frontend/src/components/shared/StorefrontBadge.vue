@@ -10,8 +10,8 @@ import { storefrontLogo } from "@/utils/storefrontLogos";
 defineOptions({ inheritAttrs: true });
 
 const props = withDefaults(
-  defineProps<{ storefront: string; compact?: boolean }>(),
-  { compact: false },
+  defineProps<{ storefront: string; compact?: boolean; logoSize?: number }>(),
+  { compact: false, logoSize: 18 },
 );
 
 const name = computed(() => storefrontName(props.storefront));
@@ -33,7 +33,7 @@ const logoOnly = computed(() => props.compact && logo.value !== null);
     <StorefrontLogo
       v-if="logo"
       :storefront="storefront"
-      :size="logoOnly ? 18 : 14"
+      :size="logoOnly ? logoSize : 14"
     />
     <span v-if="!logoOnly">{{ name }}</span>
   </span>
