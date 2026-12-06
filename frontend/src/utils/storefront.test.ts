@@ -27,21 +27,40 @@ describe("romVrLevel", () => {
 
 describe("storefrontLaunchUrl", () => {
   it("opens a Steam game through the Steam client", () => {
-    expect(storefrontLaunchUrl("steam", 546560)).toBe(
+    expect(storefrontLaunchUrl({ storefront: "steam", steam_id: 546560 })).toBe(
       "steam://rungameid/546560",
     );
   });
 
+  it("opens another store's game through its copy", () => {
+    const copy = {
+      storefront: "gog",
+      app_id: 1,
+      playtime_minutes: 0,
+      last_played_at: null,
+      launch_url: "goggalaxy://openGameView/1",
+      store_url: "",
+    };
+    expect(
+      storefrontLaunchUrl({ storefront: "gog", storefront_copies: [copy] }),
+    ).toBe("goggalaxy://openGameView/1");
+  });
+
   it("has no link without a known store and id", () => {
-    expect(storefrontLaunchUrl(null, 546560)).toBeNull();
-    expect(storefrontLaunchUrl("steam", null)).toBeNull();
+    expect(
+      storefrontLaunchUrl({ storefront: null, steam_id: 546560 }),
+    ).toBeNull();
+    expect(
+      storefrontLaunchUrl({ storefront: "steam", steam_id: null }),
+    ).toBeNull();
   });
 });
 
 describe("storefrontName", () => {
   it("names known stores and falls back to the slug", () => {
     expect(storefrontName("steam")).toBe("Steam");
-    expect(storefrontName("gog")).toBe("gog");
+    expect(storefrontName("gog")).toBe("GOG");
+    expect(storefrontName("epic")).toBe("epic");
   });
 });
 

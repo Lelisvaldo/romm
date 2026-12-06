@@ -219,6 +219,20 @@ SYNC_STEAM_LIBRARIES_SPEC: Final = TaskSpec(
     cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
 )
 
+# Also queued for a single user when they sync their linked GOG account.
+SYNC_GOG_LIBRARIES_TASK: Final = "sync_gog_libraries"
+SYNC_GOG_LIBRARIES_SPEC: Final = TaskSpec(
+    implementation="tasks.scheduled.sync_gog_libraries.sync_gog_libraries_task",
+    title="GOG library sync",
+    description="Imports the games each linked GOG account owns",
+    task_type=TaskType.UPDATE,
+    # A first sync reads GOG's catalog for every owned product.
+    timeout=max(TASK_TIMEOUT, 30 * 60),
+    # Store libraries sync together, on the Steam schedule.
+    enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
+    cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+)
+
 SYNC_PUSH_PULL_SPEC: Final = TaskSpec(
     implementation="tasks.sync_push_pull_task.sync_push_pull_task",
     title="Push-Pull Sync",
@@ -316,6 +330,7 @@ SCHEDULED_TASKS: Final[dict[str, TaskSpec]] = {
     "cleanup_audit_log": CLEANUP_AUDIT_LOG_SPEC,
     "sync_retroachievements_progress": SYNC_RETROACHIEVEMENTS_PROGRESS_SPEC,
     SYNC_STEAM_LIBRARIES_TASK: SYNC_STEAM_LIBRARIES_SPEC,
+    SYNC_GOG_LIBRARIES_TASK: SYNC_GOG_LIBRARIES_SPEC,
     "sync_push_pull": SYNC_PUSH_PULL_SPEC,
 }
 

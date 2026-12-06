@@ -61,6 +61,7 @@ from endpoints.responses.rom import (
     SimpleRomSchema,
     clean_metadata_name_lists,
     steam_copy,
+    store_copy,
 )
 from exceptions.endpoint_exceptions import RomNotFoundInDatabaseException
 from exceptions.fs_exceptions import (
@@ -91,6 +92,7 @@ from handler.database import (
     db_rom_handler,
     db_save_handler,
     db_steam_library_handler,
+    db_storefront_library_handler,
 )
 from handler.database.base_handler import sync_session
 from handler.database.rom_filters import RomFilterParams, RomFiltersDict
@@ -889,6 +891,9 @@ def get_roms(
             steam_entries = db_steam_library_handler.get_entries_for_roms(
                 request.user.id, rom_ids, session=session
             )
+            store_entries = db_storefront_library_handler.get_entries_for_roms(
+                request.user.id, rom_ids, session=session
+            )
             if with_files:
                 for item in items:
                     apply_file_stats(item, files_by_rom.get(item.id, []))
@@ -914,7 +919,8 @@ def get_roms(
                     has_notes=item.id in rom_ids_with_notes,
                     with_provider_metadata=with_provider_metadata,
                     storefront_copies=[
-                        steam_copy(entry) for entry in steam_entries.get(item.id, [])
+                        *(steam_copy(e) for e in steam_entries.get(item.id, [])),
+                        *(store_copy(e) for e in store_entries.get(item.id, [])),
                     ],
                 )
                 for item in items

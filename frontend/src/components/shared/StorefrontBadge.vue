@@ -37,4 +37,8 @@ const name = computed(() => storefrontName(props.storefront));
 .r-store-badge--steam {
   border-color: var(--r-color-provider-steam);
 }
+
+.r-store-badge--gog {
+  border-color: var(--r-color-provider-gog);
+}
 </style>

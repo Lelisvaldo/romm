@@ -318,7 +318,7 @@ export function useGameActions(
 
   const storeLaunchUrl = computed(() => {
     const rom = getRom();
-    return storefrontLaunchUrl(rom?.storefront, rom?.steam_id);
+    return rom ? storefrontLaunchUrl(rom) : null;
   });
   const canOpenInStore = computed(() => storeLaunchUrl.value !== null);
 

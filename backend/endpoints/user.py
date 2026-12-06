@@ -10,6 +10,7 @@ from fastapi import Path as PathVar
 from fastapi import Query, Request, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
+from adapters.services.gog import gog_login_url
 from adapters.services.steam import SteamOpenIDService
 from config import STEAM_API_KEY
 from decorators.auth import protected_route
@@ -19,6 +20,8 @@ from endpoints.responses import TaskExecutionResponse
 from endpoints.responses.identity import (
     InviteLinkSchema,
     SteamLoginSchema,
+    StorefrontAccountSchema,
+    StorefrontLoginSchema,
     UserSchema,
 )
 from endpoints.tasks import assert_task_worker, build_task_execution_response
@@ -38,6 +41,7 @@ from handler.database import (
     db_client_token_handler,
     db_device_handler,
     db_steam_library_handler,
+    db_storefront_library_handler,
     db_user_handler,
 )
 from handler.device_install import device_install_handler
@@ -45,6 +49,12 @@ from handler.filesystem import fs_asset_handler
 from handler.filesystem.assets_handler import (
     build_asset_file_response,
     validate_image_upload,
+)
+from handler.gog_library_handler import (
+    GOG,
+    GogLibraryError,
+    link_gog_account,
+    unlink_gog_account,
 )
 from handler.metadata import meta_ra_handler
 from handler.metadata.ra_handler import RAUserProgression
@@ -62,6 +72,8 @@ from models.audit_event import AuditAction
 from models.notification import NotificationKind, NotificationLevel
 from models.user import TEXT_FIELD_LENGTH, Role, User
 from tasks.registry import (
+    SYNC_GOG_LIBRARIES_SPEC,
+    SYNC_GOG_LIBRARIES_TASK,
     SYNC_STEAM_LIBRARIES_SPEC,
     SYNC_STEAM_LIBRARIES_TASK,
     enqueue_task,
@@ -994,4 +1006,136 @@ async def sync_steam_account(
     )
     return build_task_execution_response(
         job, SYNC_STEAM_LIBRARIES_TASK, job.meta["task_name"]
+    )
+
+
+def _gog_account_schema(user_id: int) -> StorefrontAccountSchema | None:
+    account = db_storefront_library_handler.get_account(user_id, GOG)
+    if account is None:
+        return None
+    return StorefrontAccountSchema(
+        storefront=GOG,
+        username=account.username,
+        owned=len(db_storefront_library_handler.get_owned_app_ids(user_id, GOG)),
+        last_synced_at=account.last_synced_at,
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/gog",
+    [Scope.ME_READ],
+    summary="Get the linked GOG account",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_gog_account(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontAccountSchema | None:
+    """The user's linked GOG account and how many games it owned at its last sync."""
+    user = _get_manageable_user(request, id)
+    return _gog_account_schema(user.id)
+
+
+@protected_route(
+    router.get,
+    "/{id}/gog/login",
+    [Scope.ME_WRITE],
+    summary="Start a GOG sign-in",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def start_gog_login(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontLoginSchema:
+    """Where the user signs in to GOG; it ends on an address to paste back."""
+    _get_manageable_user(request, id)
+    return StorefrontLoginSchema(url=gog_login_url())
+
+
+@protected_route(
+    router.post,
+    "/{id}/gog",
+    [Scope.ME_WRITE],
+    summary="Link a GOG account",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+    },
+)
+async def link_gog(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+    address: Annotated[
+        str,
+        Body(
+            embed=True,
+            max_length=4096,
+            description="The address GOG's sign-in ended on, or its code.",
+        ),
+    ],
+) -> StorefrontAccountSchema:
+    """Finish a GOG sign-in with the address it ended on."""
+    user = _get_manageable_user(request, id)
+    try:
+        await link_gog_account(user, address)
+    except GogLibraryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    schema = _gog_account_schema(user.id)
+    assert schema is not None
+    return schema
+
+
+@protected_route(
+    router.delete,
+    "/{id}/gog",
+    [Scope.ME_WRITE],
+    summary="Unlink a GOG account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def unlink_gog(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> None:
+    """Unlink a user's GOG account and forget which games it owns."""
+    user = _get_manageable_user(request, id)
+    unlink_gog_account(user)
+
+
+@protected_route(
+    router.post,
+    "/{id}/gog/sync",
+    [Scope.ME_WRITE],
+    summary="Sync a GOG library",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {},
+    },
+)
+async def sync_gog(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> TaskExecutionResponse:
+    """Queue an import of the games a user's linked GOG account owns."""
+    user = _get_manageable_user(request, id)
+    if db_storefront_library_handler.get_account(user.id, GOG) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link a GOG account first",
+        )
+    assert_task_worker(QUEUES_BY_NAME[SYNC_GOG_LIBRARIES_SPEC.queue_name], "the sync")
+    job = enqueue_task(
+        SYNC_GOG_LIBRARIES_TASK,
+        task_kwargs={"user_id": user.id},
+        run_by_user_id=request.user.id,
+    )
+    return build_task_execution_response(
+        job, SYNC_GOG_LIBRARIES_TASK, job.meta["task_name"]
     )

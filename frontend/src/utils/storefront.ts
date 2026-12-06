@@ -2,7 +2,7 @@ import type { StorefrontCopySchema, StorefrontsDict } from "@/__generated__";
 
 export type VrLevel = "only" | "optional";
 
-const STOREFRONT_NAMES: Record<string, string> = { steam: "Steam" };
+const STOREFRONT_NAMES: Record<string, string> = { steam: "Steam", gog: "GOG" };
 
 /** The store's display name, its slug when it isn't a known one. */
 export function storefrontName(storefront: string): string {
@@ -34,12 +34,18 @@ export function displayTags(
 }
 
 /** The link that opens a store-only game in its store's launcher. */
-export function storefrontLaunchUrl(
-  storefront: string | null | undefined,
-  steamId: number | null | undefined,
-): string | null {
-  if (storefront === "steam" && steamId) return `steam://rungameid/${steamId}`;
-  return null;
+export function storefrontLaunchUrl(rom: {
+  storefront: string | null;
+  steam_id?: number | null;
+  storefront_copies?: StorefrontCopySchema[];
+}): string | null {
+  if (rom.storefront === "steam" && rom.steam_id) {
+    return `steam://rungameid/${rom.steam_id}`;
+  }
+  const copy = rom.storefront_copies?.find(
+    (candidate) => candidate.storefront === rom.storefront,
+  );
+  return copy?.launch_url ?? null;
 }
 
 /** Store playtime as hours, or minutes under an hour; null when never played. */

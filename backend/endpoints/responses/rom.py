@@ -52,6 +52,7 @@ from models.rom import (
     SaveTargetLayout,
 )
 from models.steam_library import SteamLibraryEntry
+from models.storefront_account import StorefrontLibraryEntry
 from utils.conversion_cache import offered_download_formats
 from utils.facets import facet_names
 
@@ -617,14 +618,41 @@ def steam_copy(entry: SteamLibraryEntry) -> StorefrontCopySchema:
     )
 
 
+def store_copy(entry: StorefrontLibraryEntry) -> StorefrontCopySchema:
+    from adapters.services.gog import GOG_LAUNCH_URL, GOG_STORE_URL
+
+    return StorefrontCopySchema(
+        storefront=entry.storefront,
+        app_id=entry.app_id,
+        playtime_minutes=entry.playtime_minutes,
+        last_played_at=entry.last_played_at,
+        launch_url=GOG_LAUNCH_URL.format(id=entry.app_id),
+        store_url=(
+            GOG_STORE_URL.format(slug=entry.slug)
+            if entry.slug
+            else "https://www.gog.com/account"
+        ),
+    )
+
+
 def storefront_copies(db_rom: Rom, user_id: int) -> list[StorefrontCopySchema]:
-    from handler.database import db_steam_library_handler
+    from handler.database import (
+        db_steam_library_handler,
+        db_storefront_library_handler,
+    )
 
     return [
-        steam_copy(entry)
-        for entry in db_steam_library_handler.get_rom_entries(user_id, db_rom.id)
+        *(
+            steam_copy(entry)
+            for entry in db_steam_library_handler.get_rom_entries(user_id, db_rom.id)
+        ),
+        *(
+            store_copy(entry)
+            for entry in db_storefront_library_handler.get_rom_entries(
+                user_id, db_rom.id
+            )
+        ),
     ]
-
 
 
 class SimpleRomSchema(RomSchema):

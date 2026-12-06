@@ -78,3 +78,18 @@ class SteamLoginSchema(BaseModel):
     """Where to send the browser to sign in through Steam."""
 
     url: str
+
+
+class StorefrontLoginSchema(BaseModel):
+    """Where to send the browser to sign in to a store."""
+
+    url: str
+
+
+class StorefrontAccountSchema(BaseModel):
+    """A store account linked to a user, without its tokens."""
+
+    storefront: str
+    username: str
+    owned: int
+    last_synced_at: UTCDatetime | None

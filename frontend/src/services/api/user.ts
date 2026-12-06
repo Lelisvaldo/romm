@@ -4,6 +4,8 @@ import type {
   Body_refresh_retro_achievements_api_users__id__ra_refresh_post as RefreshRetroAchievementsInput,
   InviteLinkSchema,
   SteamLoginSchema,
+  StorefrontAccountSchema,
+  StorefrontLoginSchema,
   TaskExecutionResponse,
   UserSchema,
 } from "@/__generated__";
@@ -123,6 +125,32 @@ async function syncSteamLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/steam/sync`);
 }
 
+async function fetchGogAccount({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema | null>(`/users/${id}/gog`);
+}
+
+async function startGogLogin({ id }: { id: number }) {
+  return api.get<StorefrontLoginSchema>(`/users/${id}/gog/login`);
+}
+
+async function linkGogAccount({
+  id,
+  address,
+}: {
+  id: number;
+  address: string;
+}) {
+  return api.post<StorefrontAccountSchema>(`/users/${id}/gog`, { address });
+}
+
+async function unlinkGogAccount({ id }: { id: number }) {
+  return api.delete(`/users/${id}/gog`);
+}
+
+async function syncGogLibrary({ id }: { id: number }) {
+  return api.post<TaskExecutionResponse>(`/users/${id}/gog/sync`);
+}
+
 async function fetchSteamLibrary({ id }: { id: number }) {
   return api.get<number[]>(`/users/${id}/steam/library`);
 }
@@ -141,4 +169,9 @@ export default {
   unlinkSteamAccount,
   syncSteamLibrary,
   fetchSteamLibrary,
+  fetchGogAccount,
+  startGogLogin,
+  linkGogAccount,
+  unlinkGogAccount,
+  syncGogLibrary,
 };

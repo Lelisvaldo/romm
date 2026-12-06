@@ -23,6 +23,7 @@ import { useI18n } from "vue-i18n";
 import ChangePasswordDialog from "@/components/Settings/ChangePasswordDialog.vue";
 import RetroAchievementsSection from "@/components/Settings/RetroAchievementsSection.vue";
 import SettingsSection from "@/components/Settings/SettingsSection.vue";
+import GogLibrarySection from "@/components/Settings/GogLibrarySection.vue";
 import SteamLibrarySection from "@/components/Settings/SteamLibrarySection.vue";
 import PasswordField from "@/components/shared/PasswordField.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
@@ -354,6 +355,7 @@ onMounted(reset);
       <SteamLibrarySection
         v-if="heartbeat.value.METADATA_SOURCES.STEAM_LIBRARY_ENABLED"
       />
+      <GogLibrarySection />
     </template>
 
     <!-- Skeleton: shown until userToEdit is hydrated from auth.user. -->

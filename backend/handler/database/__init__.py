@@ -21,6 +21,7 @@ from .states_handler import DBStatesHandler
 from .stats_handler import DBStatsHandler
 from .steam_library_handler import DBSteamLibraryHandler
 from .storefront_apps_handler import DBStorefrontAppsHandler
+from .storefront_library_handler import DBStorefrontLibraryHandler
 from .sync_sessions_handler import DBSyncSessionsHandler
 from .users_handler import DBUsersHandler
 
@@ -47,5 +48,6 @@ db_state_handler = DBStatesHandler()
 db_steam_library_handler = DBSteamLibraryHandler()
 db_stats_handler = DBStatsHandler()
 db_storefront_apps_handler = DBStorefrontAppsHandler()
+db_storefront_library_handler = DBStorefrontLibraryHandler()
 db_sync_session_handler = DBSyncSessionsHandler()
 db_user_handler = DBUsersHandler()
