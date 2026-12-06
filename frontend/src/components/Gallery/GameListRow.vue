@@ -638,7 +638,7 @@ function onRowPointerDown(e: PointerEvent) {
             :size="24"
           />
           <span class="game-list-row__platform-name">
-            {{ platformMeta?.name ?? "—" }}
+            {{ platformName || "—" }}
           </span>
         </div>
 

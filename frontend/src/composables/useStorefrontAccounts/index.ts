@@ -1,4 +1,4 @@
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { StorefrontAccountSchema } from "@/__generated__";
 import userApi from "@/services/api/user";
 import storeAuth from "@/stores/auth";
@@ -25,17 +25,17 @@ export function latestSync(
   }, null);
 }
 
-/** The signed-in user's linked store accounts, loaded on mount. */
+/** The signed-in user's linked store accounts, loaded once the user is known. */
 export function useStorefrontAccounts() {
   const auth = storeAuth();
   const accounts = ref<StorefrontAccountSchema[]>([]);
   const loaded = ref(false);
 
   async function load() {
-    const user = auth.user;
-    if (!user) return;
+    const id = auth.user?.id;
+    if (id === undefined) return;
     try {
-      const { data } = await userApi.fetchStorefrontAccounts({ id: user.id });
+      const { data } = await userApi.fetchStorefrontAccounts({ id });
       accounts.value = data;
     } catch {
       // The header and table are optional context; a failure shows them empty.
@@ -45,7 +45,8 @@ export function useStorefrontAccounts() {
     }
   }
 
-  onMounted(load);
+  // A page opened straight from its URL mounts before the user is fetched.
+  watch(() => auth.user?.id, load, { immediate: true });
 
   const lastSyncedAt = computed(() => latestSync(accounts.value));
   return { accounts, loaded, lastSyncedAt, load };
