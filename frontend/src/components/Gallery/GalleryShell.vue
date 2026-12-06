@@ -363,8 +363,19 @@ const { ratioVersion, ratioAt, onCardRatio } = useGalleryCoverRatios();
 // narrower than the columns scrolls the list HORIZONTALLY instead of clipping
 // them. Also drives the sticky column header's width so it scrolls in step.
 // Less the rows' leading padding, which sits in the gutter they bleed into.
+// Store games leave the language and region columns empty, so a list holding
+// any trades them for the store's own facts.
+const showStoreColumns = computed(() => {
+  for (const rom of galleryRoms.byPosition.values()) {
+    if (rom.storefront || rom.storefront_copies?.length) return true;
+  }
+  return false;
+});
+
 const listMinWidth = computed(
-  () => getListMinWidth(props.showPlatformColumn) - LIST_ROW_PAD_X_PX,
+  () =>
+    getListMinWidth(props.showPlatformColumn, showStoreColumns.value) -
+    LIST_ROW_PAD_X_PX,
 );
 
 // Compact list rows (phones / tablets) open one detail panel at a time; the
@@ -905,7 +916,7 @@ const gridAttrs = computed(() => {
     "aria-busy": !loaded && !items.some((i) => i.kind === "empty"),
     "aria-rowcount": items.length + (listHeaderInGrid.value ? 1 : 0),
     "aria-colcount": listHeaderInGrid.value
-      ? getListColumns(props.showPlatformColumn).length
+      ? getListColumns(props.showPlatformColumn, showStoreColumns.value).length
       : undefined,
   };
 });
@@ -1061,6 +1072,7 @@ defineExpose({
             :sort-key="listSortKey"
             :sort-dir="orderDir"
             :show-platform-column="showPlatformColumn"
+            :show-store-columns="showStoreColumns"
             :unsorted-label="unsortedLabel"
             :unsorted="galleryRoms.effectiveOrderBy === null"
             @sort="onListSort"
@@ -1081,6 +1093,7 @@ defineExpose({
           :sort-key="listSortKey"
           :sort-dir="orderDir"
           :show-platform-column="showPlatformColumn"
+          :show-store-columns="showStoreColumns"
           aria-rowindex="1"
           :unsorted-label="unsortedLabel"
           :unsorted="galleryRoms.effectiveOrderBy === null"
@@ -1137,6 +1150,7 @@ defineExpose({
             :position="asListRow(item as GalleryItem).position"
             :webp="supportsWebp"
             :show-platform-column="showPlatformColumn"
+            :show-store-columns="showStoreColumns"
             expandable
             :expanded="
               listExpansion.isExpanded(asListRow(item as GalleryItem).position)
@@ -1153,6 +1167,7 @@ defineExpose({
           <GameListSkeletonRow
             v-else-if="itemKind(item as GalleryItem) === 'skeleton-list-row'"
             :show-platform-column="showPlatformColumn"
+            :show-store-columns="showStoreColumns"
           />
 
           <div

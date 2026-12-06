@@ -35,6 +35,7 @@ import { RTabNav, type RTabNavItem } from "@/lib";
 import romApi from "@/services/api/rom";
 import { pendingAssetKinds } from "@/services/pending-asset";
 import storeAuth from "@/stores/auth";
+import storeHeartbeat from "@/stores/heartbeat";
 import storeRoms from "@/stores/roms";
 import { useStreamingStore } from "@/stores/streaming";
 import { toBrowserLocale } from "@/utils";
@@ -44,6 +45,7 @@ import {
 } from "@/utils/achievements";
 import { isRomVerified } from "@/utils/romVerification";
 import { patchQuery } from "@/utils/routeQuery";
+import { displayTags } from "@/utils/storefront";
 import { formatReleaseDate } from "@/utils/time";
 
 const route = useRoute();
@@ -167,7 +169,10 @@ const collections = computed(
 
 const regions = computed(() => currentRom.value?.regions ?? []);
 const languages = computed(() => currentRom.value?.languages ?? []);
-const tags = computed(() => currentRom.value?.tags ?? []);
+const heartbeat = storeHeartbeat();
+const tags = computed(() =>
+  displayTags(currentRom.value?.tags ?? [], heartbeat.value.STOREFRONTS),
+);
 
 const verified = computed(() =>
   currentRom.value ? isRomVerified(currentRom.value) : false,

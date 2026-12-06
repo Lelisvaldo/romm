@@ -1,4 +1,4 @@
-import type { StorefrontsDict } from "@/__generated__";
+import type { StorefrontCopySchema, StorefrontsDict } from "@/__generated__";
 
 export type VrLevel = "only" | "optional";
 
@@ -20,6 +20,19 @@ export function romVrLevel(
   return null;
 }
 
+// The "(steam-<appid>)" tag every store-only game's folder name carries.
+const STORE_ID_TAG = /^steam-\d+$/;
+
+/** The tags worth showing as chips: not the store id, nor the VR labels the
+ *  origin line already shows as a badge. */
+export function displayTags(
+  tags: readonly string[],
+  labels: Pick<StorefrontsDict, "VR_TAG" | "VR_ONLY_TAG">,
+): string[] {
+  const vrLabels = new Set([labels.VR_TAG, labels.VR_ONLY_TAG]);
+  return tags.filter((tag) => !STORE_ID_TAG.test(tag) && !vrLabels.has(tag));
+}
+
 /** The link that opens a store-only game in its store's launcher. */
 export function storefrontLaunchUrl(
   storefront: string | null | undefined,
@@ -34,4 +47,46 @@ export function formatPlaytime(minutes: number): string | null {
   if (minutes <= 0) return null;
   if (minutes < 60) return `${minutes} min`;
   return `${Math.round(minutes / 60)} h`;
+}
+
+interface StoreOwnedRom {
+  storefront: string | null;
+  storefront_copies?: StorefrontCopySchema[];
+}
+
+export interface StoreSummary {
+  storefronts: string[];
+  playtimeMinutes: number;
+  lastPlayedAt: string | null;
+  /** Whether the user's library sent any copy, so playtime is known. */
+  owned: boolean;
+}
+
+/** Every store a game comes from, with its playtime added across them. */
+export function romStoreSummary(rom: StoreOwnedRom): StoreSummary {
+  const copies = rom.storefront_copies ?? [];
+  const storefronts = [
+    ...new Set([
+      ...(rom.storefront ? [rom.storefront] : []),
+      ...copies.map((copy) => copy.storefront),
+    ]),
+  ];
+  let lastPlayedAt: string | null = null;
+  for (const copy of copies) {
+    if (
+      copy.last_played_at &&
+      (!lastPlayedAt || copy.last_played_at > lastPlayedAt)
+    ) {
+      lastPlayedAt = copy.last_played_at;
+    }
+  }
+  return {
+    storefronts,
+    playtimeMinutes: copies.reduce(
+      (sum, copy) => sum + copy.playtime_minutes,
+      0,
+    ),
+    lastPlayedAt,
+    owned: copies.length > 0,
+  };
 }

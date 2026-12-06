@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getListColumns,
+  getListGridTemplate,
   getSortOptions,
   isListSortKey,
   isSortableColumn,
@@ -54,5 +55,31 @@ describe("grid-mode sort options", () => {
     const keys = getSortOptions(false).map((option) => option.key);
     expect(keys).not.toContain("platform_id");
     expect(keys).toContain("name");
+  });
+});
+
+describe("store columns", () => {
+  it("swap the language and region columns for the store's facts", () => {
+    const keys = getListColumns(true, true).map((column) => column.key);
+
+    expect(keys).toContain("storefront");
+    expect(keys).toContain("store_playtime");
+    expect(keys).toContain("store_last_played");
+    expect(keys).not.toContain("languages");
+    expect(keys).not.toContain("regions");
+  });
+
+  it("give the grid one track per column", () => {
+    for (const showStore of [false, true]) {
+      const tracks = getListGridTemplate(true, showStore).split(" ");
+      // The title's minmax() holds one space of its own.
+      expect(tracks.length - 1).toBe(getListColumns(true, showStore).length);
+    }
+  });
+
+  it("keep the default grid as it was", () => {
+    expect(getListGridTemplate(false)).toMatch(
+      / 88px 96px 96px 56px 72px 110px 110px 88px$/,
+    );
   });
 });

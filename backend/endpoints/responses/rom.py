@@ -51,6 +51,7 @@ from models.rom import (
     RomUserStatus,
     SaveTargetLayout,
 )
+from models.steam_library import SteamLibraryEntry
 from utils.conversion_cache import offered_download_formats
 from utils.facets import facet_names
 
@@ -590,8 +591,46 @@ PROVIDER_METADATA_FIELDS: Final = (
 )
 
 
+class StorefrontCopySchema(BaseModel):
+    """A copy of the game the user owns on a store, and how to open it there."""
+
+    storefront: str
+    app_id: int
+    playtime_minutes: int
+    last_played_at: UTCDatetime | None
+    launch_url: str
+    store_url: str
+
+
+def steam_store_url(app_id: int) -> str:
+    return f"https://store.steampowered.com/app/{app_id}"
+
+
+def steam_copy(entry: SteamLibraryEntry) -> StorefrontCopySchema:
+    return StorefrontCopySchema(
+        storefront=RomStorefront.STEAM.value,
+        app_id=entry.steam_app_id,
+        playtime_minutes=entry.playtime_minutes,
+        last_played_at=entry.last_played_at,
+        launch_url=f"steam://rungameid/{entry.steam_app_id}",
+        store_url=steam_store_url(entry.steam_app_id),
+    )
+
+
+def storefront_copies(db_rom: Rom, user_id: int) -> list[StorefrontCopySchema]:
+    from handler.database import db_steam_library_handler
+
+    return [
+        steam_copy(entry)
+        for entry in db_steam_library_handler.get_rom_entries(user_id, db_rom.id)
+    ]
+
+
+
 class SimpleRomSchema(RomSchema):
     screenshot_path: str | None = None
+    # Filled by the gallery list only; single-rom reads leave it empty.
+    storefront_copies: list[StorefrontCopySchema] = []
 
     @classmethod
     def from_orm_with_request(
@@ -603,9 +642,11 @@ class SimpleRomSchema(RomSchema):
         screenshot_path: str | None = None,
         has_notes: bool | None = None,
         with_provider_metadata: bool = True,
+        storefront_copies: Sequence[StorefrontCopySchema] = (),
     ) -> SimpleRomSchema:
         db_rom = cls.populate_properties(db_rom, request, has_notes=has_notes)
         db_rom.screenshot_path = screenshot_path  # type: ignore[attr-defined]
+        db_rom.storefront_copies = list(storefront_copies)  # type: ignore[attr-defined]
 
         # The list endpoint passes pre-fetched `files`/`siblings` (batched via
         # get_files_for_roms / get_siblings_for_roms, no per-row hydration).
@@ -647,6 +688,7 @@ class SimpleRomSchema(RomSchema):
         db_rom.included_sibling_roms = []  # type: ignore[attr-defined]
         db_rom.has_notes = False  # type: ignore[attr-defined]
         db_rom.screenshot_path = None  # type: ignore[attr-defined]
+        db_rom.storefront_copies = []  # type: ignore[attr-defined]
         return cls.model_validate(db_rom)
 
 
@@ -692,37 +734,6 @@ class StorefrontDlcSchema(BaseModel):
     storefront: str
     cover_url: str
     store_url: str
-
-
-class StorefrontCopySchema(BaseModel):
-    """A copy of the game the user owns on a store, and how to open it there."""
-
-    storefront: str
-    app_id: int
-    playtime_minutes: int
-    last_played_at: UTCDatetime | None
-    launch_url: str
-    store_url: str
-
-
-def steam_store_url(app_id: int) -> str:
-    return f"https://store.steampowered.com/app/{app_id}"
-
-
-def storefront_copies(db_rom: Rom, user_id: int) -> list[StorefrontCopySchema]:
-    from handler.database import db_steam_library_handler
-
-    return [
-        StorefrontCopySchema(
-            storefront=RomStorefront.STEAM.value,
-            app_id=entry.steam_app_id,
-            playtime_minutes=entry.playtime_minutes,
-            last_played_at=entry.last_played_at,
-            launch_url=f"steam://rungameid/{entry.steam_app_id}",
-            store_url=steam_store_url(entry.steam_app_id),
-        )
-        for entry in db_steam_library_handler.get_rom_entries(user_id, db_rom.id)
-    ]
 
 
 def storefront_dlcs(db_rom: Rom) -> list[StorefrontDlcSchema]:

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  displayTags,
   formatPlaytime,
+  romStoreSummary,
   romVrLevel,
   storefrontLaunchUrl,
   storefrontName,
@@ -51,5 +53,54 @@ describe("formatPlaytime", () => {
 
   it("is null for a game never played", () => {
     expect(formatPlaytime(0)).toBeNull();
+  });
+});
+
+describe("romStoreSummary", () => {
+  const copy = (
+    storefront: string,
+    playtime_minutes: number,
+    last_played_at: string | null,
+  ) => ({
+    storefront,
+    app_id: 1,
+    playtime_minutes,
+    last_played_at,
+    launch_url: "",
+    store_url: "",
+  });
+
+  it("joins the rom's store with its copies' and adds their playtime", () => {
+    const summary = romStoreSummary({
+      storefront: "steam",
+      storefront_copies: [
+        copy("steam", 30, "2024-01-01T00:00:00Z"),
+        copy("gog", 90, "2025-06-01T00:00:00Z"),
+      ],
+    });
+
+    expect(summary).toEqual({
+      storefronts: ["steam", "gog"],
+      playtimeMinutes: 120,
+      lastPlayedAt: "2025-06-01T00:00:00Z",
+      owned: true,
+    });
+  });
+
+  it("knows no playtime for a game without copies", () => {
+    expect(romStoreSummary({ storefront: null })).toEqual({
+      storefronts: [],
+      playtimeMinutes: 0,
+      lastPlayedAt: null,
+      owned: false,
+    });
+  });
+});
+
+describe("displayTags", () => {
+  it("drops the store id and the VR labels", () => {
+    expect(
+      displayTags(["steam-546560", "VR", "Só VR", "Beta"], labels),
+    ).toEqual(["Beta"]);
   });
 });

@@ -30,15 +30,23 @@ interface Props {
    * `GameListRow` so the bootstrap-phase skeleton stays aligned with
    * whichever variant the surrounding list is rendering. */
   showPlatformColumn?: boolean;
+  /** Swap the language and region columns for store ones. */
+  showStoreColumns?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showPlatformColumn: true,
+  showStoreColumns: false,
 });
 
-const columns = computed(() => getListColumns(props.showPlatformColumn));
+const columns = computed(() =>
+  getListColumns(props.showPlatformColumn, props.showStoreColumns),
+);
 const gridStyle = computed(() => ({
-  gridTemplateColumns: getListGridTemplate(props.showPlatformColumn),
+  gridTemplateColumns: getListGridTemplate(
+    props.showPlatformColumn,
+    props.showStoreColumns,
+  ),
 }));
 const titleGapStyle = { gap: `${LIST_TITLE_SKELETON_GAP_PX}px` };
 

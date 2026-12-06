@@ -7,19 +7,24 @@ import StorefrontBadge from "@/components/shared/StorefrontBadge.vue";
 import VrBadge from "@/components/shared/VrBadge.vue";
 import storeHeartbeat from "@/stores/heartbeat";
 import type { SimpleRom } from "@/stores/roms";
-import { romVrLevel } from "@/utils/storefront";
+import { romStoreSummary, romVrLevel } from "@/utils/storefront";
 
 const props = defineProps<{ rom: SimpleRom }>();
 
 const heartbeat = storeHeartbeat();
+const storefronts = computed(() => romStoreSummary(props.rom).storefronts);
 const vrLevel = computed(() =>
   romVrLevel(props.rom.tags, heartbeat.value.STOREFRONTS),
 );
 </script>
 
 <template>
-  <div v-if="rom.storefront || vrLevel" class="card-store-badges">
-    <StorefrontBadge v-if="rom.storefront" :storefront="rom.storefront" />
+  <div v-if="storefronts.length || vrLevel" class="card-store-badges">
+    <StorefrontBadge
+      v-for="store in storefronts"
+      :key="store"
+      :storefront="store"
+    />
     <VrBadge v-if="vrLevel" :level="vrLevel" />
   </div>
 </template>

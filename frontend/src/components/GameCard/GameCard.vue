@@ -44,6 +44,7 @@ import { useRouter } from "vue-router";
 import GameActionBtn from "@/components/GameActions/GameActionBtn.vue";
 import CardFlags from "@/components/GameCard/CardFlags.vue";
 import CardStoreBadges from "@/components/GameCard/CardStoreBadges.vue";
+import CardStorePlaytime from "@/components/GameCard/CardStorePlaytime.vue";
 import SiblingBadge from "@/components/GameCard/SiblingBadge.vue";
 import CoverArtPip from "@/components/shared/CoverArtPip.vue";
 import GameCover from "@/components/shared/GameCover.vue";
@@ -474,6 +475,7 @@ function onCardKeydown(e: KeyboardEvent) {
              showRegions / showLanguages UI settings. -->
         <CardFlags :rom="rom" />
         <CardStoreBadges :rom="rom" />
+        <CardStorePlaytime v-if="size !== 'xs'" :rom="rom" />
 
         <!-- Hover overlay: action buttons are the shared GameActionBtn. -->
         <div class="r-gc__overlay">
@@ -785,7 +787,10 @@ html:not([data-input="pad"]) .r-gc:hover :deep(.card-flags),
 .r-gc--focused :deep(.card-flags),
 html:not([data-input="pad"]) .r-gc:hover :deep(.card-store-badges),
 .r-gc:focus-visible :deep(.card-store-badges),
-.r-gc--focused :deep(.card-store-badges) {
+.r-gc--focused :deep(.card-store-badges),
+html:not([data-input="pad"]) .r-gc:hover :deep(.card-store-playtime),
+.r-gc:focus-visible :deep(.card-store-playtime),
+.r-gc--focused :deep(.card-store-playtime) {
   opacity: 0;
 }
 html:not([data-input="pad"]) .r-gc:hover .r-gc__badge,

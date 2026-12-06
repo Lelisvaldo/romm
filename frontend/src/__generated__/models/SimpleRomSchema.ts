@@ -21,6 +21,7 @@ import type { RomSteamMetadata } from './RomSteamMetadata';
 import type { RomUserSchema } from './RomUserSchema';
 import type { SaveTargetLayout } from './SaveTargetLayout';
 import type { SiblingRomSchema } from './SiblingRomSchema';
+import type { StorefrontCopySchema } from './StorefrontCopySchema';
 export type SimpleRomSchema = {
     id: number;
     igdb_id: (number | null);
@@ -112,5 +113,6 @@ export type SimpleRomSchema = {
     files: Array<RomFileSchema>;
     sibling_roms: Array<SiblingRomSchema>;
     screenshot_path?: (string | null);
+    storefront_copies?: Array<StorefrontCopySchema>;
 };
 

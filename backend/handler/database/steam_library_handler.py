@@ -212,6 +212,25 @@ class DBSteamLibraryHandler(DBBaseHandler):
         ).all()
 
     @begin_session
+    def get_entries_for_roms(
+        self,
+        user_id: int,
+        rom_ids: Sequence[int],
+        session: Session = INJECTED_SESSION,
+    ) -> dict[int, list[SteamLibraryEntry]]:
+        """The user's library entries for each of `rom_ids`, by rom id."""
+        entries: dict[int, list[SteamLibraryEntry]] = {}
+        for chunk in batched(rom_ids, STEAM_ID_CHUNK_SIZE, strict=False):
+            for entry in session.scalars(
+                select(SteamLibraryEntry).where(
+                    SteamLibraryEntry.user_id == user_id,
+                    SteamLibraryEntry.rom_id.in_(chunk),
+                )
+            ).all():
+                entries.setdefault(entry.rom_id, []).append(entry)
+        return entries
+
+    @begin_session
     def replace_entries(
         self,
         user_id: int,

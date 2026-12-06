@@ -20,6 +20,7 @@ import GameActionBtn from "@/components/GameActions/GameActionBtn.vue";
 import GameCard from "@/components/GameCard/GameCard.vue";
 import SiblingBadge from "@/components/GameCard/SiblingBadge.vue";
 import PlatformIcon from "@/components/shared/PlatformIcon.vue";
+import StorefrontBadge from "@/components/shared/StorefrontBadge.vue";
 import { useBackgroundArt } from "@/composables/useBackgroundArt";
 import { useBreakpoint } from "@/composables/useBreakpoint";
 import { useGallerySelectionInput } from "@/composables/useGallerySelectionInput";
@@ -40,6 +41,11 @@ import storeGallerySelection from "@/stores/gallerySelection";
 import storePlatforms from "@/stores/platforms";
 import { formatBytes, toBrowserLocale } from "@/utils";
 import { activeProviders } from "@/utils/metadataProviders";
+import {
+  formatPlaytime as formatStorePlaytime,
+  romStoreSummary,
+  storefrontName,
+} from "@/utils/storefront";
 import { formatPlaytime, formatReleaseDate, releaseYear } from "@/utils/time";
 import {
   getListColumns,
@@ -75,6 +81,8 @@ interface Props {
   /** Include the `platform` column. Mirrors `GameListHeader` so the row
    * stays aligned with the column header above it. */
   showPlatformColumn?: boolean;
+  /** Swap the language and region columns for store ones. */
+  showStoreColumns?: boolean;
   /** Offer the chevron that opens the detail panel (phones and tablets).
    * Only for surfaces whose virtualiser reserves the taller row. */
   expandable?: boolean;
@@ -89,6 +97,7 @@ const props = withDefaults(defineProps<Props>(), {
   rom: undefined,
   webp: false,
   showPlatformColumn: true,
+  showStoreColumns: false,
   expandable: false,
   expanded: false,
   detailHeight: 0,
@@ -112,7 +121,9 @@ const { morphTransition } = useViewTransition();
 const setBgArt = useBackgroundArt();
 const { locale, t } = useI18n();
 
-const columns = computed(() => getListColumns(props.showPlatformColumn));
+const columns = computed(() =>
+  getListColumns(props.showPlatformColumn, props.showStoreColumns),
+);
 const listSkeletonColumns = columns;
 
 const isStatic = computed(() => props.rom !== undefined);
@@ -154,7 +165,10 @@ function onCheckboxClick(e: MouseEvent) {
 }
 
 const gridStyle = computed(() => ({
-  gridTemplateColumns: getListGridTemplate(props.showPlatformColumn),
+  gridTemplateColumns: getListGridTemplate(
+    props.showPlatformColumn,
+    props.showStoreColumns,
+  ),
 }));
 const titleSkeletonGapStyle = { gap: `${LIST_TITLE_SKELETON_GAP_PX}px` };
 
@@ -203,6 +217,24 @@ function labelOf(key: ListColumn["key"]): string {
 function listValue(values: string[] | null | undefined): string {
   return values && values.length > 0 ? values.join(", ") : "—";
 }
+
+const storeSummary = computed(() =>
+  rom.value ? romStoreSummary(rom.value) : null,
+);
+// A store-only game's folder name is an internal id, not a file the user has.
+const isStoreOnly = computed(
+  () => Boolean(rom.value?.storefront) && !rom.value?.has_file_on_disk,
+);
+const storePlaytime = computed(() => {
+  const summary = storeSummary.value;
+  if (!summary?.owned) return "—";
+  return (
+    formatStorePlaytime(summary.playtimeMinutes) ?? t("rom.store-never-played")
+  );
+});
+const storeNames = computed(() =>
+  (storeSummary.value?.storefronts ?? []).map(storefrontName).join(", "),
+);
 
 /** Leads the facts line wherever the list mixes platforms. */
 const platformName = computed(() => {
@@ -423,6 +455,12 @@ function onRowPointerDown(e: PointerEvent) {
                 >·</span
               >
               <span v-if="year">{{ year }}</span>
+              <template v-if="storeNames">
+                <span v-if="platformName || year" class="r-list-compact__dot"
+                  >·</span
+                >
+                <span>{{ storeNames }}</span>
+              </template>
               <template v-if="isFavorited">
                 <span v-if="platformName || year" class="r-list-compact__dot"
                   >·</span
@@ -477,7 +515,10 @@ function onRowPointerDown(e: PointerEvent) {
           @click.stop
         >
           <div class="game-list-row__detail-inner">
-            <div class="game-list-row__field game-list-row__field--filename">
+            <div
+              v-if="!isStoreOnly"
+              class="game-list-row__field game-list-row__field--filename"
+            >
               <span class="game-list-row__field-label">{{
                 t("rom.filename")
               }}</span>
@@ -565,7 +606,9 @@ function onRowPointerDown(e: PointerEvent) {
                 <SiblingBadge :rom="rom" orientation="horizontal" />
               </div>
             </div>
-            <div class="game-list-row__filename">{{ rom.fs_name }}</div>
+            <div v-if="!isStoreOnly" class="game-list-row__filename">
+              {{ rom.fs_name }}
+            </div>
             <ProviderBadges
               v-if="providers.length > 0"
               class="game-list-row__providers"
@@ -588,6 +631,19 @@ function onRowPointerDown(e: PointerEvent) {
           <span class="game-list-row__platform-name">
             {{ platformMeta?.name ?? "—" }}
           </span>
+        </div>
+
+        <div
+          v-if="showStoreColumns"
+          role="gridcell"
+          class="game-list-row__cell game-list-row__stores"
+        >
+          <StorefrontBadge
+            v-for="store in storeSummary?.storefronts ?? []"
+            :key="store"
+            :storefront="store"
+          />
+          <span v-if="!storeSummary?.storefronts.length">—</span>
         </div>
 
         <div
@@ -626,62 +682,80 @@ function onRowPointerDown(e: PointerEvent) {
           {{ lengthValue(rom) }}
         </div>
 
-        <div
-          role="gridcell"
-          class="game-list-row__cell game-list-row__cell--pills"
-        >
-          <div class="game-list-row__pills">
-            <RChip
-              v-for="l in (rom.languages ?? []).slice(0, PILLS_VISIBLE)"
-              :key="`lang-${l}`"
-              size="x-small"
-              variant="translucent"
-            >
-              {{ l }}
-            </RChip>
-            <RChip
+        <template v-if="showStoreColumns">
+          <div
+            role="gridcell"
+            class="game-list-row__cell"
+            :class="cellModifiers('store_playtime')"
+          >
+            {{ storePlaytime }}
+          </div>
+          <div
+            role="gridcell"
+            class="game-list-row__cell"
+            :class="cellModifiers('store_last_played')"
+          >
+            {{ formatDate(storeSummary?.lastPlayedAt) }}
+          </div>
+        </template>
+        <template v-else>
+          <div
+            role="gridcell"
+            class="game-list-row__cell game-list-row__cell--pills"
+          >
+            <div class="game-list-row__pills">
+              <RChip
+                v-for="l in (rom.languages ?? []).slice(0, PILLS_VISIBLE)"
+                :key="`lang-${l}`"
+                size="x-small"
+                variant="translucent"
+              >
+                {{ l }}
+              </RChip>
+              <RChip
+                v-if="(rom.languages?.length ?? 0) > PILLS_VISIBLE"
+                size="x-small"
+                variant="translucent"
+              >
+                +{{ (rom.languages?.length ?? 0) - PILLS_VISIBLE }}
+              </RChip>
+            </div>
+            <RTooltip
               v-if="(rom.languages?.length ?? 0) > PILLS_VISIBLE"
-              size="x-small"
-              variant="translucent"
-            >
-              +{{ (rom.languages?.length ?? 0) - PILLS_VISIBLE }}
-            </RChip>
+              activator="parent"
+              :text="rom.languages?.join(', ')"
+              location="top"
+            />
           </div>
-          <RTooltip
-            v-if="(rom.languages?.length ?? 0) > PILLS_VISIBLE"
-            activator="parent"
-            :text="rom.languages?.join(', ')"
-            location="top"
-          />
-        </div>
-        <div
-          role="gridcell"
-          class="game-list-row__cell game-list-row__cell--pills"
-        >
-          <div class="game-list-row__pills">
-            <RChip
-              v-for="r in (rom.regions ?? []).slice(0, PILLS_VISIBLE)"
-              :key="`reg-${r}`"
-              size="x-small"
-              variant="translucent"
-            >
-              {{ r }}
-            </RChip>
-            <RChip
+          <div
+            role="gridcell"
+            class="game-list-row__cell game-list-row__cell--pills"
+          >
+            <div class="game-list-row__pills">
+              <RChip
+                v-for="r in (rom.regions ?? []).slice(0, PILLS_VISIBLE)"
+                :key="`reg-${r}`"
+                size="x-small"
+                variant="translucent"
+              >
+                {{ r }}
+              </RChip>
+              <RChip
+                v-if="(rom.regions?.length ?? 0) > PILLS_VISIBLE"
+                size="x-small"
+                variant="translucent"
+              >
+                +{{ (rom.regions?.length ?? 0) - PILLS_VISIBLE }}
+              </RChip>
+            </div>
+            <RTooltip
               v-if="(rom.regions?.length ?? 0) > PILLS_VISIBLE"
-              size="x-small"
-              variant="translucent"
-            >
-              +{{ (rom.regions?.length ?? 0) - PILLS_VISIBLE }}
-            </RChip>
+              activator="parent"
+              :text="rom.regions?.join(', ')"
+              location="top"
+            />
           </div>
-          <RTooltip
-            v-if="(rom.regions?.length ?? 0) > PILLS_VISIBLE"
-            activator="parent"
-            :text="rom.regions?.join(', ')"
-            location="top"
-          />
-        </div>
+        </template>
 
         <div
           role="gridcell"
@@ -798,6 +872,12 @@ function onRowPointerDown(e: PointerEvent) {
 </template>
 
 <style scoped>
+.game-list-row__stores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
 .game-list-row {
   /* Contains the name link's stretched hit area. */
   position: relative;

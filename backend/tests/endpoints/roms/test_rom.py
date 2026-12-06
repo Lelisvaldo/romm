@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI, status
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
-from tests.factories import make_rom
+from tests.factories import make_rom, make_steam_library_entry
 
 from config.config_manager import MetadataMediaType
 from endpoints.responses.rom import PROVIDER_METADATA_FIELDS
@@ -471,6 +471,33 @@ def test_get_roms_without_provider_metadata(
 
     (default,) = client.get("/api/roms", headers=headers, params=params).json()["items"]
     assert default["igdb_metadata"] and default["merged_ra_metadata"]
+
+
+def test_get_roms_lists_the_users_store_copies(
+    client: TestClient, access_token: str, admin_user: User, platform: Platform
+) -> None:
+    owned = make_rom(platform, "owned", steam_id=620)
+    make_rom(platform, "not_owned")
+    make_steam_library_entry(
+        admin_user,
+        owned,
+        playtime_minutes=90,
+        last_played_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+    )
+
+    items = client.get(
+        "/api/roms",
+        headers={"Authorization": f"Bearer {access_token}"},
+        params={"platform_id": platform.id},
+    ).json()["items"]
+
+    copies = {item["fs_name_no_ext"]: item["storefront_copies"] for item in items}
+    assert copies["not_owned"] == []
+    (copy,) = copies["owned"]
+    assert copy["storefront"] == "steam"
+    assert copy["app_id"] == 620
+    assert copy["playtime_minutes"] == 90
+    assert copy["last_played_at"].startswith("2026-01-02")
 
 
 def test_get_roms_sorted_by_user_field_keeps_all_roms(

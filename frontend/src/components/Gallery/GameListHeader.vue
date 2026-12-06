@@ -37,6 +37,8 @@ interface Props {
    * name on `GameListRow` + `GameListSkeletonRow` so all three stay in
    * lockstep. */
   showPlatformColumn?: boolean;
+  /** Swap the language and region columns for store ones. */
+  showStoreColumns?: boolean;
   /** Names the gallery's order without a sort key (Search's relevance), and
    * lets a third click on a column return to it. */
   unsortedLabel?: string | undefined;
@@ -46,6 +48,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   showPlatformColumn: true,
+  showStoreColumns: false,
   unsortedLabel: undefined,
   unsorted: false,
 });
@@ -56,9 +59,14 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const columns = computed(() => getListColumns(props.showPlatformColumn));
+const columns = computed(() =>
+  getListColumns(props.showPlatformColumn, props.showStoreColumns),
+);
 const gridStyle = computed(() => ({
-  gridTemplateColumns: getListGridTemplate(props.showPlatformColumn),
+  gridTemplateColumns: getListGridTemplate(
+    props.showPlatformColumn,
+    props.showStoreColumns,
+  ),
 }));
 
 // Phones and tablets drop the columns (the rows go compact), so the sort

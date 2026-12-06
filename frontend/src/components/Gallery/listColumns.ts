@@ -36,7 +36,16 @@ export type ListSortKey = Extract<
 export interface ListColumn {
   /** Sort key (matches `galleryRoms.orderBy`). `null` for non-sortable
    * display-only columns (icon labels, action menus). */
-  key: ListSortKey | "select" | "cover" | "languages" | "regions" | "actions";
+  key:
+    | ListSortKey
+    | "select"
+    | "cover"
+    | "languages"
+    | "regions"
+    | "storefront"
+    | "store_playtime"
+    | "store_last_played"
+    | "actions";
   /** Column header label. Empty string renders no text (used for the
    * leading select column + trailing actions column). */
   label: string;
@@ -57,11 +66,56 @@ export interface ListColumn {
   skeletonWidth?: number;
 }
 
+function regionalColumns(): ListColumn[] {
+  return [
+    {
+      key: "languages",
+      label: t("rom.languages"),
+      sortable: false,
+      align: "start",
+      skeletonWidth: 80,
+    },
+    {
+      key: "regions",
+      label: t("rom.regions"),
+      sortable: false,
+      align: "start",
+      skeletonWidth: 80,
+    },
+  ];
+}
+
+function storeColumns(): ListColumn[] {
+  return [
+    {
+      key: "store_playtime",
+      label: t("rom.store-col-time"),
+      sortable: false,
+      align: "end",
+      numeric: true,
+      skeletonWidth: 40,
+    },
+    {
+      key: "store_last_played",
+      label: t("rom.store-col-last-played"),
+      sortable: false,
+      align: "end",
+      numeric: true,
+      skeletonWidth: 64,
+    },
+  ];
+}
+
 /** Build the list-mode column set. Cross-platform surfaces (Search /
  * Collection / Missing games) include the `platform` column so each row
  * can show which platform it belongs to; single-platform surfaces
- * (Platform view) drop it since every row would carry the same value. */
-export function getListColumns(showPlatform: boolean): readonly ListColumn[] {
+ * (Platform view) drop it since every row would carry the same value.
+ * Store games swap the language and region columns, which they never fill,
+ * for their store, playtime and last play. */
+export function getListColumns(
+  showPlatform: boolean,
+  showStore = false,
+): readonly ListColumn[] {
   const cols: ListColumn[] = [
     { key: "select", label: "", sortable: false, align: "start" },
     // Cover gets its own fixed-width column so the title/meta column starts
@@ -87,6 +141,15 @@ export function getListColumns(showPlatform: boolean): readonly ListColumn[] {
       sortable: true,
       align: "start",
       skeletonWidth: 100,
+    });
+  }
+  if (showStore) {
+    cols.push({
+      key: "storefront",
+      label: t("rom.store-col-origin"),
+      sortable: false,
+      align: "start",
+      skeletonWidth: 56,
     });
   }
   cols.push(
@@ -130,20 +193,7 @@ export function getListColumns(showPlatform: boolean): readonly ListColumn[] {
       numeric: true,
       skeletonWidth: 40,
     },
-    {
-      key: "languages",
-      label: t("rom.languages"),
-      sortable: false,
-      align: "start",
-      skeletonWidth: 80,
-    },
-    {
-      key: "regions",
-      label: t("rom.regions"),
-      sortable: false,
-      align: "start",
-      skeletonWidth: 80,
-    },
+    ...(showStore ? storeColumns() : regionalColumns()),
     {
       key: "actions",
       label: "",
@@ -158,8 +208,21 @@ export function getListColumns(showPlatform: boolean): readonly ListColumn[] {
 // Fixed track widths (px): kept as data so the grid template AND the row's
 // natural min-width (below) derive from the same numbers.
 const LIST_SELECT_TRACK_PX = parseInt(layout.listSelectWidth, 10);
-const LIST_PLATFORM_TRACK_PX = 200;
-const LIST_METRIC_TRACKS_PX = [88, 96, 96, 56, 72, 110, 110, 88];
+// Every column after the title, by key.
+const LIST_TRACK_PX: Partial<Record<ListColumn["key"], number>> = {
+  platform_id: 200,
+  storefront: 120,
+  fs_size_bytes: 88,
+  created_at: 96,
+  first_release_date: 96,
+  average_rating: 56,
+  hltb_main_story: 72,
+  languages: 110,
+  regions: 110,
+  store_playtime: 110,
+  store_last_played: 110,
+  actions: 88,
+};
 /** Minimum width of the title column so it stays readable when the row is
  *  scrolled horizontally on a narrow viewport (instead of collapsing to 0). */
 export const LIST_TITLE_MIN_PX = 200;
@@ -203,15 +266,25 @@ export const LIST_TITLE_SKELETON_BARS = [
 ] as const;
 export const LIST_TITLE_SKELETON_GAP_PX = 2;
 
-/** CSS-grid template paired with `getListColumns`. The `platform` slot
- * is inserted between `name` and `fs_size_bytes` when present so column
- * order matches the array. */
-export function getListGridTemplate(showPlatform: boolean): string {
-  const platformTrack = showPlatform ? ` ${LIST_PLATFORM_TRACK_PX}px` : "";
-  const metrics = LIST_METRIC_TRACKS_PX.map((w) => `${w}px`).join(" ");
+/** The fixed track width (px) of each column after the title. */
+function trailingTracks(showPlatform: boolean, showStore: boolean): number[] {
+  return getListColumns(showPlatform, showStore)
+    .slice(3)
+    .map((column) => LIST_TRACK_PX[column.key] ?? 0);
+}
+
+/** CSS-grid template paired with `getListColumns`, read off the same column
+ * set so the tracks always match the cells. */
+export function getListGridTemplate(
+  showPlatform: boolean,
+  showStore = false,
+): string {
+  const tracks = trailingTracks(showPlatform, showStore)
+    .map((w) => `${w}px`)
+    .join(" ");
   // A fixed cover track keeps the title column at the same x in every row,
   // including the loading placeholders.
-  return `${LIST_SELECT_TRACK_PX}px ${LIST_COVER_TRACK_PX}px minmax(${LIST_TITLE_MIN_PX}px, 1.6fr)${platformTrack} ${metrics}`;
+  return `${LIST_SELECT_TRACK_PX}px ${LIST_COVER_TRACK_PX}px minmax(${LIST_TITLE_MIN_PX}px, 1.6fr) ${tracks}`;
 }
 
 // The row/header grids also carry a `--r-space-5` column gap and a
@@ -225,16 +298,17 @@ export const LIST_ROW_PAD_X_PX = 12; // --r-space-3 (each side)
  *  the virtual scroller as its `minContentWidth`, so a viewport narrower than
  *  this scrolls the list horizontally instead of squashing / clipping the
  *  columns (and it sizes the sticky column header to match). */
-export function getListMinWidth(showPlatform: boolean): number {
-  const metrics = LIST_METRIC_TRACKS_PX.reduce((a, b) => a + b, 0);
-  // Columns: select + cover + title (+ platform) + every metric.
-  const columnCount = 3 + LIST_METRIC_TRACKS_PX.length + (showPlatform ? 1 : 0);
+export function getListMinWidth(
+  showPlatform: boolean,
+  showStore = false,
+): number {
+  const trailing = trailingTracks(showPlatform, showStore);
+  const columnCount = 3 + trailing.length;
   const tracks =
     LIST_SELECT_TRACK_PX +
     LIST_COVER_TRACK_PX +
     LIST_TITLE_MIN_PX +
-    (showPlatform ? LIST_PLATFORM_TRACK_PX : 0) +
-    metrics;
+    trailing.reduce((a, b) => a + b, 0);
   return tracks + (columnCount - 1) * LIST_GRID_GAP_PX + 2 * LIST_ROW_PAD_X_PX;
 }
 
