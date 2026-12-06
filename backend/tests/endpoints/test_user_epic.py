@@ -77,3 +77,51 @@ def test_a_linked_account_is_listed_and_unlinked(
     ]
     assert deleted.status_code == status.HTTP_204_NO_CONTENT
     assert db_storefront_library_handler.get_account(admin_user.id, EPIC) is None
+
+
+def test_linking_starts_the_first_sync(
+    client: TestClient, access_token: str, admin_user: User
+):
+    async def link(user: User, code: str) -> None:
+        db_storefront_library_handler.save_account(
+            user.id, EPIC, account_id="9", username="epicer", sealed_tokens="x"
+        )
+
+    with (
+        patch("endpoints.user.link_epic_account", link),
+        patch("endpoints.user.has_live_worker", return_value=True),
+        patch("endpoints.user.enqueue_task") as enqueue,
+    ):
+        response = client.post(
+            f"/api/users/{admin_user.id}/epic",
+            headers=_auth(access_token),
+            json={"code": "abc"},
+        )
+
+    assert response.status_code == status.HTTP_200_OK
+    enqueue.assert_called_once()
+    assert enqueue.call_args.args[0] == "sync_epic_libraries"
+    assert enqueue.call_args.kwargs["task_kwargs"] == {"user_id": admin_user.id}
+
+
+def test_linking_without_a_worker_still_links(
+    client: TestClient, access_token: str, admin_user: User
+):
+    async def link(user: User, code: str) -> None:
+        db_storefront_library_handler.save_account(
+            user.id, EPIC, account_id="9", username="epicer", sealed_tokens="x"
+        )
+
+    with (
+        patch("endpoints.user.link_epic_account", link),
+        patch("endpoints.user.has_live_worker", return_value=False),
+        patch("endpoints.user.enqueue_task") as enqueue,
+    ):
+        response = client.post(
+            f"/api/users/{admin_user.id}/epic",
+            headers=_auth(access_token),
+            json={"code": "abc"},
+        )
+
+    assert response.status_code == status.HTTP_200_OK
+    enqueue.assert_not_called()

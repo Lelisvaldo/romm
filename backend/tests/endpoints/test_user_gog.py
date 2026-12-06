@@ -79,3 +79,26 @@ def test_lists_each_linked_store_account(
         ("gog", "gogger"),
     ]
     assert response.json()[0]["last_synced_at"] is None
+
+
+def test_linking_starts_the_first_sync(
+    client: TestClient, access_token: str, admin_user: User
+):
+    async def link(user: User, address: str) -> None:
+        db_storefront_library_handler.save_account(
+            user.id, GOG, account_id="9", username="gogger", sealed_tokens="x"
+        )
+
+    with (
+        patch("endpoints.user.link_gog_account", link),
+        patch("endpoints.user.has_live_worker", return_value=True),
+        patch("endpoints.user.enqueue_task") as enqueue,
+    ):
+        response = client.post(
+            f"/api/users/{admin_user.id}/gog",
+            headers=_auth(access_token),
+            json={"address": "x"},
+        )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert enqueue.call_args.args[0] == "sync_gog_libraries"

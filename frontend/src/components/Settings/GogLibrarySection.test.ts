@@ -98,6 +98,7 @@ describe("GogLibrarySection", () => {
       address: "https://embed.gog.com/x?code=abc",
     });
     expect(wrapper.find("form").exists()).toBe(false);
+    expect(snackbar.info).toHaveBeenCalled();
   });
 
   it("syncs a linked account", async () => {

@@ -144,15 +144,20 @@ def test_the_callback_links_the_account_steam_vouches_for(
 ):
     state = _start_login(client, admin_user, access_token)
 
-    response = client.get(
-        f"/api/users/{admin_user.id}/steam/complete",
-        params={"state": state, "openid.claimed_id": "x", "openid.mode": "id_res"},
-        headers=_bearer(access_token),
-        follow_redirects=False,
-    )
+    with (
+        patch("endpoints.user.has_live_worker", return_value=True),
+        patch("endpoints.user.enqueue_task") as enqueue,
+    ):
+        response = client.get(
+            f"/api/users/{admin_user.id}/steam/complete",
+            params={"state": state, "openid.claimed_id": "x", "openid.mode": "id_res"},
+            headers=_bearer(access_token),
+            follow_redirects=False,
+        )
 
     assert response.status_code == status.HTTP_303_SEE_OTHER
     assert _linked_steam_id(admin_user.id) == STEAM_ID
+    assert enqueue.call_args.args[0] == "sync_steam_libraries"
 
 
 def test_a_sign_in_steam_will_not_confirm_links_nothing(

@@ -77,6 +77,7 @@ async function link() {
     });
     account.value = data;
     address.value = "";
+    snackbar.info(t("settings.gog-sync-started"), { icon: "mdi-sync" });
   } catch (err) {
     snackbar.error(
       t("settings.gog-link-failed", { error: errorMessage(err) }),

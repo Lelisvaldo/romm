@@ -77,6 +77,7 @@ async function link() {
     });
     account.value = data;
     code.value = "";
+    snackbar.info(t("settings.epic-sync-started"), { icon: "mdi-sync" });
   } catch (err) {
     snackbar.error(
       t("settings.epic-link-failed", { error: errorMessage(err) }),

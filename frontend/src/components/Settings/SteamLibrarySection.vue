@@ -41,6 +41,8 @@ onMounted(() => {
     snackbar.error(t("settings.steam-link-failed", { error: failure }), {
       icon: "mdi-close-circle",
     });
+  } else if (route.query.steam === "linked") {
+    snackbar.info(t("settings.steam-sync-started"), { icon: "mdi-sync" });
   }
   if ("steam_error" in route.query || "steam" in route.query) {
     const query = { ...route.query };

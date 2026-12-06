@@ -66,7 +66,7 @@ from handler.gog_library_handler import (
 from handler.metadata import meta_ra_handler
 from handler.metadata.ra_handler import RAUserProgression
 from handler.notification_handler import notify
-from handler.redis_handler import QUEUES_BY_NAME
+from handler.redis_handler import QUEUES_BY_NAME, has_live_worker
 from handler.socket_handler import close_client_token_sockets
 from handler.steam_library_handler import (
     STEAM,
@@ -88,6 +88,7 @@ from tasks.registry import (
     SYNC_STEAM_LIBRARIES_TASK,
     enqueue_task,
 )
+from tasks.tasks import TaskSpec
 from utils.router import APIRouter
 from utils.urls import get_public_base_url
 from utils.validation import (
@@ -943,7 +944,18 @@ async def finish_steam_login(
         return back(str(exc))
 
     link_steam_profile(user, summary)
+    _queue_first_sync(
+        SYNC_STEAM_LIBRARIES_TASK, SYNC_STEAM_LIBRARIES_SPEC, user, request.user.id
+    )
     return back()
+
+
+def _queue_first_sync(task_key: str, spec: TaskSpec, user: User, by: int) -> None:
+    """Start importing a store library right after the account is linked."""
+    if not has_live_worker(QUEUES_BY_NAME[spec.queue_name]):
+        log.warning(f"No task worker is running, so {spec.title} waits for a sync")
+        return
+    enqueue_task(task_key, task_kwargs={"user_id": user.id}, run_by_user_id=by)
 
 
 @protected_route(
@@ -1133,6 +1145,9 @@ async def link_gog(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
         ) from exc
+    _queue_first_sync(
+        SYNC_GOG_LIBRARIES_TASK, SYNC_GOG_LIBRARIES_SPEC, user, request.user.id
+    )
     schema = _gog_account_schema(user.id)
     assert schema is not None
     return schema
@@ -1253,6 +1268,9 @@ async def link_epic(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
         ) from exc
+    _queue_first_sync(
+        SYNC_EPIC_LIBRARIES_TASK, SYNC_EPIC_LIBRARIES_SPEC, user, request.user.id
+    )
     schema = _store_account_schema(user.id, EPIC)
     assert schema is not None
     return schema

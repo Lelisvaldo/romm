@@ -98,6 +98,7 @@ describe("EpicLibrarySection", () => {
       code: '{"authorizationCode":"abc"}',
     });
     expect(wrapper.find("form").exists()).toBe(false);
+    expect(snackbar.info).toHaveBeenCalled();
   });
 
   it("syncs a linked account", async () => {
