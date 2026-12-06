@@ -56,9 +56,11 @@ import { GAME_ACTIONS_KEY, useGameActions } from "@/composables/useGameActions";
 import { useViewTransition } from "@/composables/useViewTransition";
 import RCheckbox from "@/lib/forms/RCheckbox/RCheckbox.vue";
 import RBtn from "@/lib/primitives/RBtn/RBtn.vue";
+import RIcon from "@/lib/primitives/RIcon/RIcon.vue";
 import RTooltip from "@/lib/structural/RTooltip/RTooltip.vue";
 import storeGallerySelection from "@/stores/gallerySelection";
 import type { SimpleRom } from "@/stores/roms";
+import { smallPlatformMdiIcon } from "@/utils/platformIcons";
 
 defineOptions({ inheritAttrs: false });
 
@@ -179,6 +181,9 @@ const isSynthetic = computed(() => !props.rom.id);
 
 const { t } = useI18n();
 const title = computed(() => props.rom.name || props.rom.fs_name_no_ext);
+const platformMdiIcon = computed(() =>
+  smallPlatformMdiIcon(props.rom.platform_slug),
+);
 const platformShort = computed(
   () => props.rom.platform_custom_name || props.rom.platform_display_name,
 );
@@ -373,7 +378,8 @@ function onCardKeydown(e: KeyboardEvent) {
         'r-gc--no-hover': noHover || decorative,
         'r-gc--selected': isSelected,
         'r-gc--checkbox-on': checkboxAlwaysOn,
-        'r-gc--has-platform-icon': !static && !decorative && showPlatformIcon,
+        'r-gc--has-platform-icon':
+          !static && !decorative && showPlatformIcon && !platformMdiIcon,
         'r-gc--alt-art': isAltStyle,
       },
     ]"
@@ -444,7 +450,7 @@ function onCardKeydown(e: KeyboardEvent) {
         <div v-if="ratingLabel" class="r-gc__rating">★ {{ ratingLabel }}</div>
 
         <RBtn
-          v-if="showPlatformIcon"
+          v-if="showPlatformIcon && !platformMdiIcon"
           icon
           size="x-small"
           variant="text"
@@ -474,8 +480,20 @@ function onCardKeydown(e: KeyboardEvent) {
         <!-- Region / language flags: bottom-left, gated by the
              showRegions / showLanguages UI settings. -->
         <CardFlags :rom="rom" />
-        <CardStoreBadges :rom="rom" />
-        <CardStorePlaytime v-if="size !== 'xs'" :rom="rom" />
+        <div class="r-gc__bottom">
+          <div class="r-gc__bottom-icons">
+            <CardStoreBadges :rom="rom" />
+            <RIcon
+              v-if="showPlatformIcon && platformMdiIcon"
+              :icon="platformMdiIcon"
+              size="18"
+              class="r-gc__platform-mark"
+              role="img"
+              :aria-label="platformShort"
+            />
+          </div>
+          <CardStorePlaytime v-if="size !== 'xs'" :rom="rom" />
+        </div>
 
         <!-- Hover overlay: action buttons are the shared GameActionBtn. -->
         <div class="r-gc__overlay">
@@ -679,6 +697,44 @@ function onCardKeydown(e: KeyboardEvent) {
    inherit any stretched cross-axis sizing. `line-height: 0` kills the
    stray baseline gap an inline-block image would otherwise add at the
    bottom (cause of the "not centred" feel even at small sizes). */
+/* Bottom bar: store logos and the PC mark pinned bottom-right on one 18px
+   line; the playtime pill sits left of them, or on the line above when
+   they don't fit (row-reverse + wrap-reverse). */
+.r-gc__bottom {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  left: 7px;
+  z-index: 2;
+  display: flex;
+  flex-flow: row-reverse wrap-reverse;
+  align-items: center;
+  gap: 4px 6px;
+  pointer-events: none;
+}
+.r-gc__bottom-icons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  min-height: 21px;
+}
+.r-gc__bottom :deep(.card-store-badges),
+.r-gc__bottom :deep(.card-store-playtime) {
+  position: static;
+  max-width: none;
+}
+.r-gc__bottom :deep(.card-store-playtime) {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: auto;
+}
+.r-gc__platform-mark {
+  color: white;
+  opacity: 0.8;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, black 60%, transparent));
+  transition: opacity 0.12s ease;
+}
 .r-gc__platform-icon :deep(.r-btn__content) {
   line-height: 0;
 }
@@ -790,7 +846,10 @@ html:not([data-input="pad"]) .r-gc:hover :deep(.card-store-badges),
 .r-gc--focused :deep(.card-store-badges),
 html:not([data-input="pad"]) .r-gc:hover :deep(.card-store-playtime),
 .r-gc:focus-visible :deep(.card-store-playtime),
-.r-gc--focused :deep(.card-store-playtime) {
+.r-gc--focused :deep(.card-store-playtime),
+html:not([data-input="pad"]) .r-gc:hover .r-gc__platform-mark,
+.r-gc:focus-visible .r-gc__platform-mark,
+.r-gc--focused .r-gc__platform-mark {
   opacity: 0;
 }
 html:not([data-input="pad"]) .r-gc:hover .r-gc__badge,
@@ -809,17 +868,15 @@ html:not([data-input="pad"]) .r-gc:hover .r-gc__rating,
 /* Status badge: corner of the cover that mirrors the platform
    icon. The actual <button> lives inside GameActionBtn's RMenu
    activator slot, so we reach it via `:deep` matching the action
-   class. Default position (no platform icon shown): top-left.
-   When the platform icon IS shown (the normal gallery layout) the
-   badge moves to the right side, just below the platform icon, so
-   the selection checkbox can own the top-left corner unambiguously
-   and the two right-side affordances stack vertically. Visibility:
+   class. It sits top-right, centred on the same line as the
+   selection checkbox; with a platform icon it drops below it.
+   Visibility:
    - status set     → always visible (`--active-status`)
    - status not set → invisible by default; fades in on card hover. */
 .r-gc :deep(.r-game-btn--action-status) {
   position: absolute;
   top: 7px;
-  left: 7px;
+  right: 7px;
   z-index: 2;
   opacity: 0;
 }
@@ -828,8 +885,6 @@ html:not([data-input="pad"]) .r-gc:hover .r-gc__rating,
      ≈ 39px). Right-edge alignment matches the platform icon above
      so the two badges read as a vertical stack. */
   top: 40px;
-  left: auto;
-  right: 7px;
 }
 html:not([data-input="pad"]) .r-gc:hover :deep(.r-game-btn--action-status),
 .r-gc:focus-visible :deep(.r-game-btn--action-status),
@@ -854,6 +909,9 @@ html:not([data-input="pad"]) .r-gc:hover :deep(.r-game-btn--action-status),
 }
 .r-gc--has-platform-icon :deep(.sibling-badge) {
   top: 40px;
+}
+.r-gc:has(.sibling-badge) :deep(.r-game-btn--action-status) {
+  top: 47px;
 }
 .r-gc--has-platform-icon:has(.sibling-badge) :deep(.r-game-btn--action-status) {
   /* Sibling pill is ~35px tall (top 40 → bottom 75); the status badge
@@ -940,8 +998,9 @@ html:not([data-input="pad"]) .r-gc:hover .r-gc__label,
    mode (`--checkbox-on`). */
 .r-gc__check {
   position: absolute;
-  top: 7px;
-  left: 7px;
+  /* Centres the 18px box on the 28px status button's line. */
+  top: 12px;
+  left: 12px;
   z-index: 4;
   opacity: 0;
   pointer-events: none;

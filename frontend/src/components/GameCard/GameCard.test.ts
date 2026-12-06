@@ -131,3 +131,26 @@ describe("GameCard static", () => {
     expect(toggle.find(".r-gc").attributes("aria-pressed")).toBe("false");
   });
 });
+
+describe("GameCard platform icon", () => {
+  it("draws PC with the MDI desktop tower and other platforms with their icon", async () => {
+    const router = makeRouter();
+    await router.push("/");
+    await router.isReady();
+    const pc = mount(GameCard, {
+      props: { rom: romFixture({ id: 1, platform_slug: "win" }) },
+      global: { plugins: [router] },
+    });
+    const snes = mount(GameCard, {
+      props: { rom: rom(2) },
+      global: { plugins: [router] },
+    });
+
+    expect(
+      pc.find(".r-gc__bottom .r-gc__platform-mark.mdi-desktop-tower").exists(),
+    ).toBe(true);
+    expect(pc.find(".r-gc__platform-icon").exists()).toBe(false);
+    expect(snes.find(".r-gc__platform-icon").exists()).toBe(true);
+    expect(snes.find(".r-gc__platform-mark").exists()).toBe(false);
+  });
+});

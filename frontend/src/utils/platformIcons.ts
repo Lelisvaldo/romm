@@ -24,3 +24,14 @@ export function platformIconUrl(
     DEFAULT_PLATFORM_ICON
   );
 }
+
+// Platforms whose shipped icon loses its detail at the size cover badges use,
+// with the MDI mark drawn there instead.
+const SMALL_PLATFORM_MDI_ICONS: Record<string, string> = {
+  win: "mdi-desktop-tower",
+};
+
+/** MDI icon for a platform's small cover badge, or null to use its icon. */
+export function smallPlatformMdiIcon(slug?: string | null): string | null {
+  return (slug && SMALL_PLATFORM_MDI_ICONS[platformSlugKey(slug)]) || null;
+}
