@@ -4,6 +4,7 @@ import {
   formatPlaytime,
   romStoreSummary,
   romVrLevel,
+  storefrontIcon,
   storefrontLaunchUrl,
   storefrontName,
 } from "./storefront";
@@ -119,7 +120,17 @@ describe("romStoreSummary", () => {
 describe("displayTags", () => {
   it("drops the store id and the VR labels", () => {
     expect(
-      displayTags(["steam-546560", "VR", "Só VR", "Beta"], labels),
+      displayTags(
+        ["steam-546560", "gog-1409964317", "VR", "Só VR", "Beta"],
+        labels,
+      ),
     ).toEqual(["Beta"]);
+  });
+});
+
+describe("storefrontIcon", () => {
+  it("uses the Steam mark only for Steam", () => {
+    expect(storefrontIcon("steam")).toBe("mdi-steam");
+    expect(storefrontIcon("gog")).toBe("mdi-storefront-outline");
   });
 });

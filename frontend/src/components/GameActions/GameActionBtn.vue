@@ -50,7 +50,7 @@ import { RDivider, RIcon, RMenu, RMenuItem, RTooltip } from "@/lib";
 import type { SimpleRom } from "@/stores/roms";
 import { romStatusMap } from "@/utils";
 import { opensInNewContext } from "@/utils/mouseGestures";
-import { storefrontName } from "@/utils/storefront";
+import { storefrontIcon, storefrontName } from "@/utils/storefront";
 import {
   ENUM_KEYS,
   FLAG_KEYS,
@@ -227,7 +227,7 @@ const preset = computed<Preset>(() => {
   }
   if (props.action === "store") {
     return {
-      icon: "mdi-steam",
+      icon: storefrontIcon(props.rom.storefront),
       label: t("rom.open-in-store", {
         store: storefrontName(props.rom.storefront ?? ""),
       }),
