@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeStorefront,
   displayTags,
   formatPlaytime,
   romStoreSummary,
@@ -45,6 +46,22 @@ describe("storefrontLaunchUrl", () => {
     expect(
       storefrontLaunchUrl({ storefront: "gog", storefront_copies: [copy] }),
     ).toBe("goggalaxy://openGameView/1");
+  });
+
+  it("opens the copy the user picked over the game's own store", () => {
+    const gog = {
+      storefront: "gog",
+      app_id: 1,
+      playtime_minutes: 0,
+      last_played_at: null,
+      launch_url: "goggalaxy://openGameView/1",
+      store_url: "",
+    };
+    const rom = { storefront: "steam", steam_id: 2, storefront_copies: [gog] };
+    expect(storefrontLaunchUrl(rom, "gog")).toBe("goggalaxy://openGameView/1");
+    expect(storefrontLaunchUrl(rom, "epic")).toBe("steam://rungameid/2");
+    expect(activeStorefront(rom, "gog")).toBe("gog");
+    expect(activeStorefront(rom)).toBe("steam");
   });
 
   it("has no link without a known store and id", () => {

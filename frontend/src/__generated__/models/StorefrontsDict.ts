@@ -3,8 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type StorefrontsDict = {
-    VR_TAG: string;
-    VR_ONLY_TAG: string;
-    LIBRARY_PLATFORM_SLUG: string;
+  VR_TAG: string;
+  VR_ONLY_TAG: string;
+  LIBRARY_PLATFORM_SLUG: string;
+  SCHEDULED_SYNC_ENABLED: boolean;
+  SCHEDULED_SYNC_CRON: string;
 };
-

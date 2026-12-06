@@ -38,6 +38,7 @@ import {
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from "vue-router";
 import AlphaJumpMenu from "@/components/Gallery/AlphaJumpMenu.vue";
+import StoreFilterChips from "@/components/Gallery/StoreFilterChips.vue";
 import AlphaStrip from "@/components/Gallery/AlphaStrip.vue";
 import BackToTopButton from "@/components/Gallery/BackToTopButton.vue";
 import FilterDrawer from "@/components/Gallery/FilterDrawer.vue";
@@ -89,6 +90,7 @@ import storeGalleryRoms, {
 import storeGallerySelection from "@/stores/gallerySelection";
 import storeScrollRestoration from "@/stores/scrollRestoration";
 import { isEditable } from "@/utils/editable";
+import { romStoreSummary } from "@/utils/storefront";
 
 interface Props {
   /** Whether the header slot has content to render. False suppresses
@@ -164,6 +166,9 @@ const {
   filterMissing,
   filterPhysical,
   filterOwnedOnSteam,
+  filterOwnedOnGog,
+  filterStoreOnly,
+  filterStorePlayed,
   filterVerified,
   filterRA,
   filterSaves,
@@ -216,6 +221,9 @@ const filterActiveCount = computed(() => {
   if (filterMissing.value !== null) n += 1;
   if (filterPhysical.value !== null) n += 1;
   if (filterOwnedOnSteam.value !== null) n += 1;
+  if (filterOwnedOnGog.value !== null) n += 1;
+  if (filterStoreOnly.value !== null) n += 1;
+  if (filterStorePlayed.value !== null) n += 1;
   if (filterVerified.value !== null) n += 1;
   if (filterRA.value !== null) n += 1;
   if (filterSaves.value !== null) n += 1;
@@ -260,6 +268,9 @@ watch(
     filterMissing,
     filterPhysical,
     filterOwnedOnSteam,
+    filterOwnedOnGog,
+    filterStoreOnly,
+    filterStorePlayed,
     filterVerified,
     filterRA,
     filterSaves,
@@ -371,6 +382,25 @@ const showStoreColumns = computed(() => {
   }
   return false;
 });
+const loadedStorefronts = computed(() => {
+  const stores = new Set<string>();
+  for (const rom of galleryRoms.byPosition.values()) {
+    for (const store of romStoreSummary(rom).storefronts) stores.add(store);
+  }
+  return [...stores];
+});
+const storeFilterActive = computed(
+  () =>
+    filterOwnedOnSteam.value !== null ||
+    filterOwnedOnGog.value !== null ||
+    filterStoreOnly.value !== null ||
+    filterStorePlayed.value !== null,
+);
+const showStoreChips = computed(
+  () =>
+    !smAndDown.value &&
+    (loadedStorefronts.value.length > 0 || storeFilterActive.value),
+);
 
 const listMinWidth = computed(
   () =>
@@ -1044,6 +1074,10 @@ defineExpose({
               @click:filter="filterDrawerOpen = true"
             >
               <template #actions>
+                <StoreFilterChips
+                  v-if="showStoreChips"
+                  :storefronts="loadedStorefronts"
+                />
                 <AlphaJumpMenu
                   v-if="jumpMenuVisible"
                   :available="availableLetters"

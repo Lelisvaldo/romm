@@ -59,6 +59,8 @@ const defaultHeartbeat: Heartbeat = {
     VR_TAG: "VR",
     VR_ONLY_TAG: "VR Only",
     LIBRARY_PLATFORM_SLUG: "win",
+    SCHEDULED_SYNC_ENABLED: false,
+    SCHEDULED_SYNC_CRON: "",
   },
   OIDC: {
     ENABLED: false,

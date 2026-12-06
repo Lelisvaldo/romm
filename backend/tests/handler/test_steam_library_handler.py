@@ -18,11 +18,13 @@ from handler.database import (
     db_rom_handler,
     db_steam_library_handler,
     db_storefront_apps_handler,
+    db_storefront_library_handler,
     db_user_handler,
 )
 from handler.database.base_handler import sync_engine
 from handler.metadata import meta_igdb_handler
 from handler.steam_library_handler import (
+    STEAM,
     STEAM_FS_SUBDIR,
     SteamLibraryError,
     SteamUserGameProgression,
@@ -259,6 +261,22 @@ async def test_a_second_sync_reuses_the_store_only_rom(
 
     assert (result.linked, result.created) == (1, 0)
     assert len(db_steam_library_handler.get_entries(steam_user.id)) == 1
+
+
+async def test_a_sync_records_when_it_read_the_library(
+    steam_api: MagicMock, steam_user: User, win: Platform
+):
+    steam_api.get_owned_games.return_value = [_game(220, "Half-Life 2")]
+
+    await sync_steam_library(steam_user)
+
+    account = db_storefront_library_handler.get_account(steam_user.id, STEAM)
+    assert account is not None and account.last_synced_at is not None
+    assert account.account_id == steam_user.steam_id
+
+    unlink_steam_profile(_reload(steam_user))
+
+    assert db_storefront_library_handler.get_account(steam_user.id, STEAM) is None
 
 
 async def test_a_store_only_rom_that_lost_its_steam_id_is_relinked(

@@ -193,6 +193,9 @@ export interface GetRomsParams {
   filterMissing?: boolean | null;
   filterPhysical?: boolean | null;
   filterOwnedOnSteam?: boolean | null;
+  filterOwnedOnGog?: boolean | null;
+  filterStoreOnly?: boolean | null;
+  filterStorePlayed?: boolean | null;
   filterVerified?: boolean | null;
   groupByMetaId?: boolean;
   // Multi-value filters
@@ -260,6 +263,9 @@ export function buildGetRomsQuery({
   filterMissing = null,
   filterPhysical = null,
   filterOwnedOnSteam = null,
+  filterOwnedOnGog = null,
+  filterStoreOnly = null,
+  filterStorePlayed = null,
   filterVerified = null,
   groupByMetaId = false,
   selectedGenres = null,
@@ -423,6 +429,9 @@ export function buildGetRomsQuery({
     ...(filterOwnedOnSteam !== null
       ? { owned_on_steam: filterOwnedOnSteam }
       : {}),
+    ...(filterOwnedOnGog !== null ? { owned_on_gog: filterOwnedOnGog } : {}),
+    ...(filterStoreOnly !== null ? { store_only: filterStoreOnly } : {}),
+    ...(filterStorePlayed !== null ? { store_played: filterStorePlayed } : {}),
     ...(filterRA !== null ? { has_ra: filterRA } : {}),
     ...(filterSaves !== null ? { has_saves: filterSaves } : {}),
     ...(filterStates !== null ? { has_states: filterStates } : {}),

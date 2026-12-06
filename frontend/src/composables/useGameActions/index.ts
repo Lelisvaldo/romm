@@ -12,6 +12,7 @@ import { confirmJoinStream } from "@/composables/useJoinStreamConfirm";
 import { useRomSync } from "@/composables/useRomSync";
 import { useScanTrigger } from "@/composables/useScanTrigger";
 import { useSnackbar } from "@/composables/useSnackbar";
+import { useStoreCopyChoice } from "@/composables/useStoreCopyChoice";
 import { useUISettings } from "@/composables/useUISettings";
 import { useViewTransition } from "@/composables/useViewTransition";
 import romApi from "@/services/api/rom";
@@ -29,7 +30,7 @@ import {
   getSoleRomFile,
   isNintendoDSRom,
 } from "@/utils";
-import { storefrontLaunchUrl } from "@/utils/storefront";
+import { activeStorefront, storefrontLaunchUrl } from "@/utils/storefront";
 
 export interface GameActionsOptions {
   /** Resolver for the cover element to morph from when `play()` navigates to
@@ -316,9 +317,14 @@ export function useGameActions(
     emitter?.emit("showInstallOnDeviceDialog", rom);
   }
 
+  const storeChoice = useStoreCopyChoice(() => getRom()?.id ?? null);
   const storeLaunchUrl = computed(() => {
     const rom = getRom();
-    return rom ? storefrontLaunchUrl(rom) : null;
+    return rom ? storefrontLaunchUrl(rom, storeChoice.chosen.value) : null;
+  });
+  const activeStore = computed(() => {
+    const rom = getRom();
+    return rom ? activeStorefront(rom, storeChoice.chosen.value) : null;
   });
   const canOpenInStore = computed(() => storeLaunchUrl.value !== null);
 
@@ -691,6 +697,7 @@ export function useGameActions(
     installOnDevice,
     openInFlashpoint,
     openInStore,
+    activeStore,
     copyDownloadLink,
     manageCollections,
     refreshMetadata,

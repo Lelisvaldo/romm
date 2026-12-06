@@ -86,6 +86,7 @@ from models.rom import (
     RomInstallTarget,
     RomMetadata,
     RomNote,
+    RomStorefront,
     RomUser,
     RomUserStatus,
     RomVisibility,
@@ -99,6 +100,7 @@ from models.rom import (
     rom_without_file,
 )
 from models.steam_library import SteamLibraryEntry
+from models.storefront_account import StorefrontLibraryEntry
 from utils import get_version
 from utils.age_ratings import MIN_AGE_SOURCE_COLUMNS, compute_min_age
 from utils.arcade_platforms import PLAYABLE_ARCADE_SET_PLATFORMS
@@ -1397,6 +1399,51 @@ class DBRomsHandler(DBBaseHandler):
             predicate = not_(predicate)
         return query.filter(predicate)
 
+    def _filter_by_owned_on_gog[S: Select[*tuple[Any, ...]]](
+        self, query: S, value: bool, user_id: int | None = None
+    ) -> S:
+        """Filter based on whether the current user's GOG account owns the rom."""
+        if not user_id:
+            return query
+        predicate: ColumnElement[bool] = (
+            select(StorefrontLibraryEntry.id)
+            .where(
+                StorefrontLibraryEntry.user_id == user_id,
+                StorefrontLibraryEntry.storefront == RomStorefront.GOG.value,
+                StorefrontLibraryEntry.rom_id == Rom.id,
+            )
+            .exists()
+        )
+        if not value:
+            predicate = not_(predicate)
+        return query.filter(predicate)
+
+    def _filter_by_store_played[S: Select[*tuple[Any, ...]]](
+        self, query: S, value: bool, user_id: int | None = None
+    ) -> S:
+        """Filter based on whether the current user played any store copy of the rom."""
+        if not user_id:
+            return query
+        predicate: ColumnElement[bool] = or_(
+            select(SteamLibraryEntry.id)
+            .where(
+                SteamLibraryEntry.user_id == user_id,
+                SteamLibraryEntry.rom_id == Rom.id,
+                SteamLibraryEntry.playtime_minutes > 0,
+            )
+            .exists(),
+            select(StorefrontLibraryEntry.id)
+            .where(
+                StorefrontLibraryEntry.user_id == user_id,
+                StorefrontLibraryEntry.rom_id == Rom.id,
+                StorefrontLibraryEntry.playtime_minutes > 0,
+            )
+            .exists(),
+        )
+        if not value:
+            predicate = not_(predicate)
+        return query.filter(predicate)
+
     def _filter_by_has_states[S: Select[*tuple[Any, ...]]](
         self, query: S, value: bool, user_id: int | None = None
     ) -> S:
@@ -1635,6 +1682,16 @@ class DBRomsHandler(DBBaseHandler):
         if filters.owned_on_steam is not None:
             query = self._filter_by_owned_on_steam(
                 query, value=filters.owned_on_steam, user_id=user_id
+            )
+
+        if filters.owned_on_gog is not None:
+            query = self._filter_by_owned_on_gog(
+                query, value=filters.owned_on_gog, user_id=user_id
+            )
+
+        if filters.store_played is not None:
+            query = self._filter_by_store_played(
+                query, value=filters.store_played, user_id=user_id
             )
 
         if filters.has_states is not None:

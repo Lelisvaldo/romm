@@ -17,6 +17,9 @@
 //   ?filterMissing=true|false
 //   ?filterPhysical=true|false
 //   ?filterOwnedOnSteam=true|false
+//   ?filterOwnedOnGog=true|false
+//   ?filterStoreOnly=true|false
+//   ?filterStorePlayed=true|false
 //   ?filterVerified=true|false
 //   ?filterRA=true|false
 //   ?filterSaves=true|false
@@ -115,6 +118,9 @@ export function useGalleryFilterUrl() {
     filterMissing,
     filterPhysical,
     filterOwnedOnSteam,
+    filterOwnedOnGog,
+    filterStoreOnly,
+    filterStorePlayed,
     filterVerified,
     filterRA,
     filterSaves,
@@ -167,6 +173,9 @@ export function useGalleryFilterUrl() {
       filterMissing: qBool(q.filterMissing),
       filterPhysical: qBool(q.filterPhysical),
       filterOwnedOnSteam: qBool(q.filterOwnedOnSteam),
+      filterOwnedOnGog: qBool(q.filterOwnedOnGog),
+      filterStoreOnly: qBool(q.filterStoreOnly),
+      filterStorePlayed: qBool(q.filterStorePlayed),
       filterVerified: qBool(q.filterVerified),
       filterRA: qBool(q.filterRA),
       filterSaves: qBool(q.filterSaves),
@@ -220,6 +229,12 @@ export function useGalleryFilterUrl() {
       filterPhysical.value = url.filterPhysical;
     if (url.filterOwnedOnSteam !== filterOwnedOnSteam.value)
       filterOwnedOnSteam.value = url.filterOwnedOnSteam;
+    if (url.filterOwnedOnGog !== filterOwnedOnGog.value)
+      filterOwnedOnGog.value = url.filterOwnedOnGog;
+    if (url.filterStoreOnly !== filterStoreOnly.value)
+      filterStoreOnly.value = url.filterStoreOnly;
+    if (url.filterStorePlayed !== filterStorePlayed.value)
+      filterStorePlayed.value = url.filterStorePlayed;
     if (url.filterVerified !== filterVerified.value)
       filterVerified.value = url.filterVerified;
     if (url.filterRA !== filterRA.value) filterRA.value = url.filterRA;
@@ -373,6 +388,9 @@ export function useGalleryFilterUrl() {
     setBool("filterMissing", filterMissing.value);
     setBool("filterPhysical", filterPhysical.value);
     setBool("filterOwnedOnSteam", filterOwnedOnSteam.value);
+    setBool("filterOwnedOnGog", filterOwnedOnGog.value);
+    setBool("filterStoreOnly", filterStoreOnly.value);
+    setBool("filterStorePlayed", filterStorePlayed.value);
     setBool("filterVerified", filterVerified.value);
     setBool("filterRA", filterRA.value);
     setBool("filterSaves", filterSaves.value);
@@ -488,6 +506,9 @@ export function useGalleryFilterUrl() {
       filterMissing,
       filterPhysical,
       filterOwnedOnSteam,
+      filterOwnedOnGog,
+      filterStoreOnly,
+      filterStorePlayed,
       filterVerified,
       filterRA,
       filterSaves,

@@ -1,23 +1,38 @@
 <script setup lang="ts">
 // StorefrontOrigin: the header line saying where a store game comes from,
-// how long the user played it there and when, plus its VR badge.
+// how long the user played it there and when, plus its VR badge. A game the
+// user owns in several stores gets a picker; the chosen copy drives this
+// line and the "Open in" button.
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import StorefrontBadge from "@/components/shared/StorefrontBadge.vue";
 import VrBadge from "@/components/shared/VrBadge.vue";
+import { useStoreCopyChoice } from "@/composables/useStoreCopyChoice";
+import { RIcon } from "@/lib";
 import storeHeartbeat from "@/stores/heartbeat";
 import type { DetailedRom } from "@/stores/roms";
-import { formatPlaytime, romVrLevel } from "@/utils/storefront";
+import {
+  activeStorefront,
+  formatPlaytime,
+  romVrLevel,
+} from "@/utils/storefront";
 
 const props = defineProps<{ rom: DetailedRom }>();
 
 const { t } = useI18n();
 const heartbeat = storeHeartbeat();
+const { chosen, choose } = useStoreCopyChoice(() => props.rom.id);
 
-const copy = computed(() => props.rom.storefront_copies[0] ?? null);
-const storefront = computed(
-  () => copy.value?.storefront ?? props.rom.storefront ?? null,
+const storefront = computed(() => activeStorefront(props.rom, chosen.value));
+const copy = computed(
+  () =>
+    props.rom.storefront_copies.find(
+      (c) => c.storefront === storefront.value,
+    ) ??
+    props.rom.storefront_copies[0] ??
+    null,
 );
+const hasChoice = computed(() => props.rom.storefront_copies.length > 1);
 const vrLevel = computed(() =>
   romVrLevel(props.rom.tags, heartbeat.value.STOREFRONTS),
 );
@@ -35,7 +50,36 @@ const lastPlayed = computed(() =>
   <div v-if="storefront || vrLevel" class="r-store-origin">
     <template v-if="storefront">
       <span class="r-store-origin__label">{{ t("rom.store-origin") }}:</span>
-      <StorefrontBadge :storefront="storefront" />
+      <div
+        v-if="hasChoice"
+        class="r-store-origin__picker"
+        role="radiogroup"
+        :aria-label="t('rom.store-choose-copy')"
+      >
+        <button
+          v-for="c in rom.storefront_copies"
+          :key="c.storefront"
+          type="button"
+          role="radio"
+          class="r-store-origin__option"
+          :class="{
+            'r-store-origin__option--active': c.storefront === storefront,
+          }"
+          :aria-checked="c.storefront === storefront"
+          @click="choose(c.storefront)"
+        >
+          <StorefrontBadge :storefront="c.storefront" />
+        </button>
+        <span class="r-store-origin__count">
+          <RIcon icon="mdi-rhombus-outline" size="12" />
+          {{
+            t("rom.store-copies", rom.storefront_copies.length, {
+              named: { n: rom.storefront_copies.length },
+            })
+          }}
+        </span>
+      </div>
+      <StorefrontBadge v-else :storefront="storefront" />
     </template>
     <template v-if="copy">
       <span class="r-store-origin__sep">·</span>
@@ -75,5 +119,46 @@ const lastPlayed = computed(() =>
 
 .r-store-origin__vr {
   margin-left: 4px;
+}
+
+.r-store-origin__picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.r-store-origin__option {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--r-radius-chip);
+  background: none;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.r-store-origin__option:hover,
+.r-store-origin__option--active {
+  opacity: 1;
+}
+
+.r-store-origin__option--active {
+  border-color: var(--r-color-border-strong);
+}
+
+.r-store-origin__option:focus-visible {
+  outline: 2px solid var(--r-color-brand-primary);
+  outline-offset: 1px;
+}
+
+.r-store-origin__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  color: var(--r-color-fg-muted);
 }
 </style>

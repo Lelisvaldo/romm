@@ -62,6 +62,7 @@ from handler.notification_handler import notify
 from handler.redis_handler import QUEUES_BY_NAME
 from handler.socket_handler import close_client_token_sockets
 from handler.steam_library_handler import (
+    STEAM,
     SteamLibraryError,
     link_steam_profile,
     resolve_steam_account,
@@ -1035,6 +1036,35 @@ def get_gog_account(
     """The user's linked GOG account and how many games it owned at its last sync."""
     user = _get_manageable_user(request, id)
     return _gog_account_schema(user.id)
+
+
+def _steam_account_schema(user: User) -> StorefrontAccountSchema | None:
+    if not user.steam_id:
+        return None
+    account = db_storefront_library_handler.get_account(user.id, STEAM)
+    return StorefrontAccountSchema(
+        storefront=STEAM,
+        username=user.steam_persona_name or "",
+        owned=len(db_steam_library_handler.get_owned_app_ids(user.id)),
+        last_synced_at=account.last_synced_at if account else None,
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/storefronts",
+    [Scope.ME_READ],
+    summary="List the linked store accounts",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_storefront_accounts(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> list[StorefrontAccountSchema]:
+    """Every store account the user linked, with its game count and last sync."""
+    user = _get_manageable_user(request, id)
+    accounts = [_steam_account_schema(user), _gog_account_schema(user.id)]
+    return [account for account in accounts if account is not None]
 
 
 @protected_route(

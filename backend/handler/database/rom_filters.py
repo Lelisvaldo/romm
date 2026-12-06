@@ -180,6 +180,14 @@ class RomFilterParams(BaseModel):
         bool | None,
         Field(description="Whether the current user owns the rom on Steam."),
     ] = None
+    owned_on_gog: Annotated[
+        bool | None,
+        Field(description="Whether the current user owns the rom on GOG."),
+    ] = None
+    store_played: Annotated[
+        bool | None,
+        Field(description="Whether the current user played any store copy of the rom."),
+    ] = None
     has_ra: Annotated[
         bool | None,
         Field(description="Whether the rom has RetroAchievements data."),

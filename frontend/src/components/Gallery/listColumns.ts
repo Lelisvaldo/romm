@@ -43,6 +43,7 @@ export interface ListColumn {
     | "languages"
     | "regions"
     | "storefront"
+    | "store_status"
     | "store_playtime"
     | "store_last_played"
     | "actions";
@@ -87,6 +88,13 @@ function regionalColumns(): ListColumn[] {
 
 function storeColumns(): ListColumn[] {
   return [
+    {
+      key: "store_status",
+      label: t("rom.store-col-status"),
+      sortable: false,
+      align: "start",
+      skeletonWidth: 96,
+    },
     {
       key: "store_playtime",
       label: t("rom.store-col-time"),
@@ -219,6 +227,7 @@ const LIST_TRACK_PX: Partial<Record<ListColumn["key"], number>> = {
   hltb_main_story: 72,
   languages: 110,
   regions: 110,
+  store_status: 150,
   store_playtime: 110,
   store_last_played: 110,
   actions: 88,

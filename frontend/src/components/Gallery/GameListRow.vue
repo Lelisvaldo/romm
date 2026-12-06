@@ -225,6 +225,12 @@ const storeSummary = computed(() =>
 const isStoreOnly = computed(
   () => Boolean(rom.value?.storefront) && !rom.value?.has_file_on_disk,
 );
+const storeStatus = computed(() => {
+  if (!storeSummary.value?.storefronts.length) return "—";
+  return rom.value?.has_file_on_disk
+    ? t("rom.store-status-on-server")
+    : t("rom.store-status-store-only");
+});
 const sizeValue = computed(() =>
   isStoreOnly.value ? "—" : formatBytes(rom.value?.fs_size_bytes ?? 0),
 );
@@ -686,6 +692,13 @@ function onRowPointerDown(e: PointerEvent) {
         </div>
 
         <template v-if="showStoreColumns">
+          <div
+            role="gridcell"
+            class="game-list-row__cell"
+            :class="cellModifiers('store_status')"
+          >
+            {{ storeStatus }}
+          </div>
           <div
             role="gridcell"
             class="game-list-row__cell"

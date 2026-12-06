@@ -227,9 +227,9 @@ const preset = computed<Preset>(() => {
   }
   if (props.action === "store") {
     return {
-      icon: storefrontIcon(props.rom.storefront),
+      icon: storefrontIcon(actions.activeStore.value),
       label: t("rom.open-in-store", {
-        store: storefrontName(props.rom.storefront ?? ""),
+        store: storefrontName(actions.activeStore.value ?? ""),
       }),
       activeIcon: null,
       onClick: actions.openInStore,

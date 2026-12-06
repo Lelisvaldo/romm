@@ -125,6 +125,10 @@ async function syncSteamLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/steam/sync`);
 }
 
+async function fetchStorefrontAccounts({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema[]>(`/users/${id}/storefronts`);
+}
+
 async function fetchGogAccount({ id }: { id: number }) {
   return api.get<StorefrontAccountSchema | null>(`/users/${id}/gog`);
 }
@@ -169,6 +173,7 @@ export default {
   unlinkSteamAccount,
   syncSteamLibrary,
   fetchSteamLibrary,
+  fetchStorefrontAccounts,
   fetchGogAccount,
   startGogLogin,
   linkGogAccount,

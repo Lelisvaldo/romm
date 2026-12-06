@@ -25,6 +25,7 @@ import RetroAchievementsSection from "@/components/Settings/RetroAchievementsSec
 import SettingsSection from "@/components/Settings/SettingsSection.vue";
 import GogLibrarySection from "@/components/Settings/GogLibrarySection.vue";
 import SteamLibrarySection from "@/components/Settings/SteamLibrarySection.vue";
+import StoreAccountsSection from "@/components/Settings/StoreAccountsSection.vue";
 import PasswordField from "@/components/shared/PasswordField.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
 import { useSnackbar } from "@/composables/useSnackbar";
@@ -352,6 +353,7 @@ onMounted(reset);
       </SettingsSection>
 
       <RetroAchievementsSection />
+      <StoreAccountsSection />
       <SteamLibrarySection
         v-if="heartbeat.value.METADATA_SOURCES.STEAM_LIBRARY_ENABLED"
       />

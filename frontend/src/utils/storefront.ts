@@ -38,12 +38,34 @@ export function displayTags(
   return tags.filter((tag) => !STORE_ID_TAG.test(tag) && !vrLabels.has(tag));
 }
 
-/** The link that opens a store-only game in its store's launcher. */
-export function storefrontLaunchUrl(rom: {
-  storefront: string | null;
-  steam_id?: number | null;
-  storefront_copies?: StorefrontCopySchema[];
-}): string | null {
+/** The store a game opens in: the copy the user picked, else its own store. */
+export function activeStorefront(
+  rom: {
+    storefront: string | null;
+    storefront_copies?: StorefrontCopySchema[];
+  },
+  chosen: string | null = null,
+): string | null {
+  if (chosen && rom.storefront_copies?.some((c) => c.storefront === chosen)) {
+    return chosen;
+  }
+  return rom.storefront ?? rom.storefront_copies?.[0]?.storefront ?? null;
+}
+
+/** The link that opens a store game in the launcher of the chosen copy's store. */
+export function storefrontLaunchUrl(
+  rom: {
+    storefront: string | null;
+    steam_id?: number | null;
+    storefront_copies?: StorefrontCopySchema[];
+  },
+  chosen: string | null = null,
+): string | null {
+  const store = activeStorefront(rom, chosen);
+  if (store !== rom.storefront) {
+    const picked = rom.storefront_copies?.find((c) => c.storefront === store);
+    return picked?.launch_url ?? null;
+  }
   if (rom.storefront === "steam" && rom.steam_id) {
     return `steam://rungameid/${rom.steam_id}`;
   }

@@ -62,6 +62,8 @@ def test_heartbeat(client):
         "VR_TAG": "VR",
         "VR_ONLY_TAG": "VR Only",
         "LIBRARY_PLATFORM_SLUG": "win",
+        "SCHEDULED_SYNC_ENABLED": False,
+        "SCHEDULED_SYNC_CRON": "30 4 * * *",
     }
 
     assert "OIDC" in heartbeat

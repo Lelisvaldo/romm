@@ -55,6 +55,9 @@ class StorefrontsDict(TypedDict):
     VR_TAG: str
     VR_ONLY_TAG: str
     LIBRARY_PLATFORM_SLUG: str
+    # Steam and GOG libraries sync on the same schedule.
+    SCHEDULED_SYNC_ENABLED: bool
+    SCHEDULED_SYNC_CRON: str
 
 
 class OIDCDict(TypedDict):

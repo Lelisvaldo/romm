@@ -22,6 +22,7 @@ from handler.database import (
     db_rom_handler,
     db_steam_library_handler,
     db_storefront_apps_handler,
+    db_storefront_library_handler,
     db_user_handler,
 )
 from handler.filesystem import fs_platform_handler, fs_rom_handler
@@ -48,6 +49,7 @@ from utils import int_or_none
 from utils.filesystem import sanitize_filename
 
 # Store-only games sit in a folder no scan lists, like physical games do.
+STEAM: Final = RomStorefront.STEAM.value
 STEAM_FS_SUBDIR: Final = ".steam"
 STEAM_LIBRARY_PLATFORM: Final = STOREFRONT_LIBRARY_PLATFORM
 # Long enough for another sync to finish creating the platform, metadata lookup included.
@@ -163,6 +165,7 @@ def _forget_library(user_id: int) -> None:
     _refresh_ownership_collections(
         user_id, db_steam_library_handler.delete_entries(user_id)
     )
+    db_storefront_library_handler.delete_account(user_id, STEAM)
 
 
 def link_steam_profile(user: User, summary: SteamPlayerSummary) -> User:
@@ -443,8 +446,21 @@ async def sync_steam_library(user: User) -> SteamSyncResult:
             [entry.rom_id for entry in entries]
         )
     )
+    _mark_synced(user, steam_id)
     queue_steam_achievements_sync(user.id)
     return result
+
+
+def _mark_synced(user: User, steam_id: str) -> None:
+    # Steam needs no tokens; the row only records when the library was read.
+    account = db_storefront_library_handler.save_account(
+        user.id,
+        STEAM,
+        account_id=steam_id,
+        username=user.steam_persona_name or "",
+        sealed_tokens="",
+    )
+    db_storefront_library_handler.mark_synced(account.id, datetime.now(timezone.utc))
 
 
 def _last_played_epoch(entry: SteamLibraryEntry) -> int | None:

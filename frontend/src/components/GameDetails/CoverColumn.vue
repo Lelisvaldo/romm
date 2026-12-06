@@ -13,6 +13,7 @@
 // back to the flat GameCover.
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import CardStoreBadges from "@/components/GameCard/CardStoreBadges.vue";
 import GameCover from "@/components/shared/GameCover.vue";
 import { useBoxFaces } from "@/composables/useBoxFaces";
 import { useBoxartStyle } from "@/composables/useCoverArt";
@@ -43,26 +44,29 @@ const box3d = computed(() => {
 
 <template>
   <div class="r-det-cover">
-    <RBox3D
-      v-if="box3d"
-      class="r-det-cover__box3d"
-      :front="box3d.front"
-      :back="box3d.back"
-      :spine="box3d.spine"
-      :alt="t('rom.box3d-alt', { title: alt })"
-      @error="box3dFailed = true"
-    />
-    <GameCover
-      v-else
-      class="r-det-cover__art"
-      :rom="rom"
-      :title="alt"
-      :identified="rom.is_identified"
-      :morph-id="rom.id"
-      style-context="details"
-      morph-static
-      hover-motion
-    />
+    <div class="r-det-cover__frame">
+      <RBox3D
+        v-if="box3d"
+        class="r-det-cover__box3d"
+        :front="box3d.front"
+        :back="box3d.back"
+        :spine="box3d.spine"
+        :alt="t('rom.box3d-alt', { title: alt })"
+        @error="box3dFailed = true"
+      />
+      <GameCover
+        v-else
+        class="r-det-cover__art"
+        :rom="rom"
+        :title="alt"
+        :identified="rom.is_identified"
+        :morph-id="rom.id"
+        style-context="details"
+        morph-static
+        hover-motion
+      />
+      <CardStoreBadges :rom="rom" class="r-det-cover__stores" />
+    </div>
   </div>
 </template>
 
@@ -75,6 +79,15 @@ const box3d = computed(() => {
   padding-top: 40px;
   width: var(--r-cover-w);
 }
+.r-det-cover__frame {
+  position: relative;
+}
+
+.r-det-cover__stores {
+  top: 10px;
+  left: 10px;
+}
+
 /* Larger radius than the gallery card (this is the hero cover). */
 .r-det-cover__art {
   --r-cover-radius: var(--r-radius-lg);

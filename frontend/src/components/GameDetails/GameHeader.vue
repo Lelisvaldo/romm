@@ -44,6 +44,15 @@ const props = defineProps<{
 }>();
 
 const actions = useGameActions(() => props.rom);
+
+const rating = computed(() => {
+  const value = props.rom.metadatum?.average_rating;
+  return typeof value === "number" && value > 0 ? value.toFixed(1) : null;
+});
+const maker = computed(() => {
+  const m = props.rom.metadatum;
+  return m?.developers[0] ?? m?.companies[0] ?? null;
+});
 const { showLogoTitle } = useUISettings();
 
 const logoSrc = computed(() => {
@@ -128,6 +137,17 @@ function onLogoLoad(event: Event) {
       </router-link>
       <span v-if="releaseDate" class="r-det-header__sep"> · </span>
       <span v-if="releaseDate">{{ releaseDate }}</span>
+      <template v-if="rating">
+        <span class="r-det-header__sep"> · </span>
+        <span class="r-det-header__rating" :aria-label="t('rom.rating')">
+          <RIcon icon="mdi-star" :size="14" />
+          {{ rating }}
+        </span>
+      </template>
+      <template v-if="maker">
+        <span class="r-det-header__sep"> · </span>
+        <span>{{ maker }}</span>
+      </template>
       <span v-if="verified" class="r-det-header__sep"> · </span>
       <!-- Icon-only verified indicator. The check decagram is a strong
            enough signal on its own; the "Verified" word was just noise
@@ -242,6 +262,12 @@ function onLogoLoad(event: Event) {
   font-size: 13.5px;
   color: var(--r-color-fg-secondary);
 }
+.r-det-header__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
 .r-det-header__sep {
   opacity: 0.3;
 }

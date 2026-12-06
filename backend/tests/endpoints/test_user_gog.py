@@ -2,8 +2,10 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi import status
 from fastapi.testclient import TestClient
+from tests.factories import STEAM_ID
 
-from handler.gog_library_handler import GogLibraryError
+from handler.database import db_storefront_library_handler, db_user_handler
+from handler.gog_library_handler import GOG, GogLibraryError
 from models.user import User
 
 
@@ -55,3 +57,25 @@ def test_syncing_without_an_account_is_a_bad_request(
     )
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_lists_each_linked_store_account(
+    client: TestClient, access_token: str, admin_user: User
+):
+    db_user_handler.update_user(
+        admin_user.id, {"steam_id": STEAM_ID, "steam_persona_name": "Gabe"}
+    )
+    db_storefront_library_handler.save_account(
+        admin_user.id, GOG, account_id="9", username="gogger", sealed_tokens="x"
+    )
+
+    response = client.get(
+        f"/api/users/{admin_user.id}/storefronts", headers=_auth(access_token)
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert [(a["storefront"], a["username"]) for a in response.json()] == [
+        ("steam", "Gabe"),
+        ("gog", "gogger"),
+    ]
+    assert response.json()[0]["last_synced_at"] is None

@@ -63,6 +63,7 @@ describe("store columns", () => {
     const keys = getListColumns(true, true).map((column) => column.key);
 
     expect(keys).toContain("storefront");
+    expect(keys).toContain("store_status");
     expect(keys).toContain("store_playtime");
     expect(keys).toContain("store_last_played");
     expect(keys).not.toContain("languages");
