@@ -11,6 +11,7 @@ from handler.metadata.steam_handler import (
     _parse_release_date,
     extract_steam_achievements,
     extract_steam_metadata,
+    steam_language,
 )
 
 CYBERPUNK: SteamAppDetails = {
@@ -54,6 +55,7 @@ def _handler(search_result=None, details=None) -> tuple[SteamHandler, MagicMock]
     service.get_header_image_url = AsyncMock(
         return_value="https://cdn.example/header.jpg"
     )
+    service.get_store_item = AsyncMock(return_value=None)
     handler.steam_service = service
     return handler, service
 
@@ -147,7 +149,7 @@ async def test_get_rom_matches_by_name():
     assert rom["summary"] == "An open-world, action-adventure RPG."
     assert rom["url_screenshots"] == ["https://cdn.example/f0.jpg"]
     assert rom["steam_metadata"]["genres"] == ["RPG"]
-    service.get_app_details.assert_awaited_once_with(1091500)
+    service.get_app_details.assert_awaited_once_with(1091500, language="english")
 
 
 async def test_get_rom_ignores_non_app_search_hits():
@@ -195,7 +197,7 @@ async def test_get_rom_honours_filename_tag():
 
     assert rom["steam_id"] == 1091500
     service.search_apps.assert_not_awaited()
-    service.get_app_details.assert_awaited_once_with(1091500)
+    service.get_app_details.assert_awaited_once_with(1091500, language="english")
 
 
 async def test_get_rom_by_id_missing_app():
@@ -204,13 +206,43 @@ async def test_get_rom_by_id_missing_app():
     assert await handler.get_rom_by_id(999999999) == {"steam_id": None}
 
 
-async def test_cover_falls_back_to_the_header_image():
+async def test_a_game_without_a_portrait_capsule_gets_no_cover():
+    """A landscape header would break the card grid, so another provider fills it."""
     handler, service = _handler(details=CYBERPUNK)
     service.get_library_capsule_url = AsyncMock(return_value=None)
 
     rom = await handler.get_rom_by_id(1091500)
 
-    assert rom["url_cover"] == "https://cdn.example/header.jpg"
+    assert rom["url_cover"] == ""
+
+
+async def test_the_store_item_gives_the_cover_and_the_english_name():
+    handler, service = _handler(
+        details=cast(SteamAppDetails, {**CYBERPUNK, "name": "Cyberpunk 2077 (pt)"})
+    )
+    item = {"success": 1, "name": "Cyberpunk 2077"}
+    service.get_store_item = AsyncMock(return_value=item)
+
+    rom = await handler.get_rom_by_id(1091500)
+
+    assert rom["name"] == "Cyberpunk 2077"
+    service.get_library_capsule_url.assert_awaited_once_with(1091500, item)
+
+
+@pytest.mark.parametrize(
+    ("languages", "regions", "expected"),
+    [
+        (["en"], ["us"], "english"),
+        (["pt", "en"], ["br", "us"], "brazilian"),
+        (["pt", "en"], ["eu"], "portuguese"),
+        (["xx", "fr"], ["us"], "french"),
+        ([], ["us"], "english"),
+    ],
+)
+def test_steam_language_follows_the_language_priority(languages, regions, expected):
+    config = MagicMock(SCAN_LANGUAGE_PRIORITY=languages, SCAN_REGION_PRIORITY=regions)
+    with patch("handler.metadata.steam_handler.cm.get_config", return_value=config):
+        assert steam_language() == expected
 
 
 async def test_heartbeat_reports_reachability():

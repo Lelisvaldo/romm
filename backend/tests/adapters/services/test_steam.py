@@ -14,6 +14,7 @@ from adapters.services.steam import (
     SteamWebApiService,
     web_api_key_middleware,
 )
+from adapters.services.steam_types import SteamStoreItem
 
 
 def _response(json_body: object) -> MagicMock:
@@ -302,3 +303,73 @@ async def test_web_api_connection_failure_degrades_to_no_achievements(session):
 
     assert await SteamWebApiService().get_schema_achievements(400) == []
     assert await SteamWebApiService().get_global_achievement_percentages(400) == []
+
+
+async def test_get_store_item_returns_the_apps_entry(session):
+    item = {
+        "appid": 747350,
+        "success": 1,
+        "name": "Hellblade: Senua's Sacrifice VR Edition",
+        "assets": {
+            "asset_url_format": "steam/apps/747350/${FILENAME}?t=1",
+            "library_capsule": "portrait.png",
+        },
+    }
+    session.get.return_value = _response({"response": {"store_items": [item]}})
+
+    assert await SteamService().get_store_item(747350) == item
+    await_args = session.get.await_args
+    assert await_args is not None
+    assert "include_assets" in yarl.URL(await_args.args[0]).query["input_json"]
+
+
+async def test_get_store_item_is_none_for_an_unknown_app(session):
+    session.get.return_value = _response(
+        {"response": {"store_items": [{"appid": 0, "success": 15}]}}
+    )
+
+    assert await SteamService().get_store_item(1) is None
+
+
+@pytest.mark.parametrize(
+    ("assets", "expected"),
+    [
+        (
+            {
+                "asset_url_format": "steam/apps/9/${FILENAME}?t=1",
+                "library_capsule": "abc/library_capsule.jpg",
+                "library_capsule_2x": "abc/library_capsule_2x.jpg",
+            },
+            "https://shared.akamai.steamstatic.com/store_item_assets/"
+            "steam/apps/9/abc/library_capsule_2x.jpg?t=1",
+        ),
+        (
+            {
+                "asset_url_format": "steam/apps/9/${FILENAME}?t=1",
+                "library_capsule": "portrait.png",
+            },
+            "https://shared.akamai.steamstatic.com/store_item_assets/"
+            "steam/apps/9/portrait.png?t=1",
+        ),
+        ({"asset_url_format": "steam/apps/9/${FILENAME}"}, None),
+    ],
+)
+def test_portrait_capsule_url_builds_the_assets_path(assets, expected):
+    item: SteamStoreItem = {"success": 1, "assets": assets}
+
+    assert SteamService.portrait_capsule_url(item) == expected
+
+
+async def test_library_capsule_url_prefers_the_store_items_portrait(session):
+    item: SteamStoreItem = {
+        "success": 1,
+        "assets": {
+            "asset_url_format": "steam/apps/9/${FILENAME}",
+            "library_capsule": "portrait.png",
+        },
+    }
+
+    url = await SteamService().get_library_capsule_url(9, item)
+
+    assert url == SteamService.portrait_capsule_url(item)
+    session.head.assert_not_awaited()

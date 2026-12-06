@@ -16,6 +16,13 @@ describe("navDestinationAt", () => {
     expect(navDestinationAt(path)).toBe(id);
   });
 
+  it("puts a PC collection under the PC tab", () => {
+    expect(navDestinationAt("/collection/smart/2", new Set([1, 2]))).toBe("pc");
+    expect(navDestinationAt("/collection/smart/3", new Set([1, 2]))).toBe(
+      "collections",
+    );
+  });
+
   it.each(["/platform-invalid", "/collectionsx", "/searching", "/rom/7"])(
     "leaves %s outside every destination",
     (path) => {

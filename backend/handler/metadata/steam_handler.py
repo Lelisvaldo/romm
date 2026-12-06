@@ -10,9 +10,11 @@ from adapters.services.steam_types import (
     SteamGlobalAchievementPercent,
     SteamPlatforms,
     SteamSchemaAchievement,
+    SteamStoreItem,
     SteamStoreSearchItem,
 )
 from config import STEAM_API_ENABLED, STEAM_API_KEY
+from config.config_manager import config_manager as cm
 from logger.logger import log
 from utils import float_or_none
 from utils.datetime import parse_utc_timestamp
@@ -52,6 +54,32 @@ STEAM_HEADER_IMAGE_SIZE: Final[tuple[int, int]] = (460, 215)
 
 # Regex to detect Steam app ID tags in filenames like (steam-12345)
 STEAM_TAG_REGEX = provider_tag_regex("steam")
+
+# The store's names for the language codes scan.priority.language takes.
+STEAM_LANGUAGES: Final[dict[str, str]] = {
+    "en": "english",
+    "pt": "portuguese",
+    "br": "brazilian",
+    "pt-br": "brazilian",
+    "pt_br": "brazilian",
+    "es": "spanish",
+    "fr": "french",
+    "de": "german",
+    "it": "italian",
+    "nl": "dutch",
+    "pl": "polish",
+    "ru": "russian",
+    "tr": "turkish",
+    "sv": "swedish",
+    "cs": "czech",
+    "hu": "hungarian",
+    "ro": "romanian",
+    "bg": "bulgarian",
+    "ja": "japanese",
+    "ko": "koreana",
+    "zh": "schinese",
+}
+STEAM_DEFAULT_LANGUAGE: Final = "english"
 
 # Steam category IDs mapped onto the game-mode vocabulary the other providers use.
 STEAM_CATEGORY_GAME_MODES: Final[dict[int, str]] = {
@@ -119,6 +147,22 @@ def _runs_on(app: SteamStoreSearchItem, platform_slug: str) -> bool:
         return True
 
     return bool(platforms.get(os_key, False))
+
+
+def steam_language() -> str:
+    """The store language for the first configured language Steam knows.
+
+    Portuguese means Brazilian when Brazil is a preferred region, the variant
+    most store pages carry.
+    """
+    config = cm.get_config()
+    for code in config.SCAN_LANGUAGE_PRIORITY:
+        code = code.lower()
+        if code == "pt" and "br" in config.SCAN_REGION_PRIORITY:
+            return STEAM_LANGUAGES["br"]
+        if code in STEAM_LANGUAGES:
+            return STEAM_LANGUAGES[code]
+    return STEAM_DEFAULT_LANGUAGE
 
 
 def _cover_resource(url: str, size: tuple[int, int]) -> CoverResource:
@@ -316,7 +360,9 @@ class SteamHandler(MetadataHandler):
         if not self.is_enabled():
             return SteamRom(steam_id=None)
 
-        details = await self.steam_service.get_app_details(steam_id)
+        details = await self.steam_service.get_app_details(
+            steam_id, language=steam_language()
+        )
         if not details:
             log.debug("Could not find Steam app %s", steam_id)
             return SteamRom(steam_id=None)
@@ -434,7 +480,9 @@ class SteamHandler(MetadataHandler):
             return SteamRom(steam_id=None)
 
         best_app = next(app for app in candidates if app["name"] == best_match)
-        details = await self.steam_service.get_app_details(best_app["id"])
+        details = await self.steam_service.get_app_details(
+            best_app["id"], language=steam_language()
+        )
 
         # `type` on a search hit is the store's coarse kind; only the app page
         # distinguishes a game from a demo, video or piece of hardware.
@@ -459,7 +507,9 @@ class SteamHandler(MetadataHandler):
     ) -> SteamRom:
         app_id = details["steam_appid"]
         metadata = extract_steam_metadata(details)
-        cover = self._resolve_cover_url(app_id, details)
+        # The English store entry keeps the name the library and its rules use.
+        item = await self.steam_service.get_store_item(app_id)
+        cover = self._resolve_cover_url(app_id, item)
         if with_achievements:
             url_cover, achievements = await asyncio.gather(
                 cover, self._get_achievements(app_id, details)
@@ -471,7 +521,7 @@ class SteamHandler(MetadataHandler):
 
         rom = SteamRom(
             steam_id=app_id,
-            name=details["name"],
+            name=(item.get("name") if item else None) or details["name"],
             url_cover=url_cover,
             url_screenshots=[
                 screenshot["path_full"]
@@ -500,7 +550,6 @@ class SteamHandler(MetadataHandler):
         )
         return extract_steam_achievements(schema, percentages)
 
-    async def _resolve_cover_url(self, app_id: int, details: SteamAppDetails) -> str:
-        """Prefer the portrait capsule, falling back to the landscape header."""
-        capsule_url = await self.steam_service.get_library_capsule_url(app_id)
-        return capsule_url or details.get("header_image", "")
+    async def _resolve_cover_url(self, app_id: int, item: SteamStoreItem | None) -> str:
+        """The portrait capsule, or nothing, since a landscape header breaks the card grid."""
+        return await self.steam_service.get_library_capsule_url(app_id, item) or ""

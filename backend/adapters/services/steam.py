@@ -23,6 +23,8 @@ from adapters.services.steam_types import (
     SteamPlayerSummary,
     SteamSchemaAchievement,
     SteamSchemaForGameResponse,
+    SteamStoreItem,
+    SteamStoreItemsResponse,
     SteamStoreSearchItem,
     SteamStoreSearchResponse,
 )
@@ -55,6 +57,14 @@ STEAM_HEADER_IMAGE_URL = (
     "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
     "{app_id}/header.jpg"
 )
+STEAM_STORE_ASSETS_URL: Final = (
+    "https://shared.akamai.steamstatic.com/store_item_assets/"
+)
+# Lists an app's real asset paths, which newer apps keep under a hashed folder.
+STEAM_STORE_ITEMS_URL: Final = (
+    "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
+)
+STEAM_STORE_ITEM_SUCCESS: Final[int] = 1
 
 
 class SteamAppLookup(NamedTuple):
@@ -76,12 +86,16 @@ class SteamService:
         self.url = yarl.URL(base_url or "https://store.steampowered.com/api")
 
     async def _request[T](
-        self, url: str, tp: type[T], request_timeout: int = 120
+        self,
+        url: str,
+        tp: type[T],
+        request_timeout: int = 120,
+        rate_limiter: RateLimiter = _rate_limiter,
     ) -> T | None:
         aiohttp_session = ctx_aiohttp_session.get()
 
         async def send() -> T | None:
-            await _rate_limiter.acquire()
+            await rate_limiter.acquire()
             log.debug(
                 "Steam API request: URL=%s, Timeout=%s",
                 url,
@@ -195,9 +209,43 @@ class SteamService:
 
         return envelope
 
-    async def get_library_capsule_url(self, app_id: int) -> str | None:
-        """The portrait capsule URL when the CDN serves one, else None."""
-        return await self._probe_cdn_asset(
+    async def get_store_item(
+        self, app_id: int, *, language: str = "english", country: str = "US"
+    ) -> SteamStoreItem | None:
+        """The app's store entry with its asset paths, or None when the store has none."""
+        query = {
+            "ids": [{"appid": app_id}],
+            "context": {"language": language, "country_code": country},
+            "data_request": {"include_assets": True},
+        }
+        url = yarl.URL(STEAM_STORE_ITEMS_URL).with_query(input_json=json.dumps(query))
+        response = await self._request(
+            str(url), SteamStoreItemsResponse, rate_limiter=_web_api_rate_limiter
+        )
+        items = (response["response"].get("store_items") or []) if response else []
+        item = items[0] if items else None
+        if not item or item.get("success") != STEAM_STORE_ITEM_SUCCESS:
+            return None
+        return item
+
+    @staticmethod
+    def portrait_capsule_url(item: SteamStoreItem | None) -> str | None:
+        """The store item's portrait capsule, the larger size first."""
+        assets = item.get("assets") if item else None
+        if not assets or "asset_url_format" not in assets:
+            return None
+        filename = assets.get("library_capsule_2x") or assets.get("library_capsule")
+        if not filename:
+            return None
+        return STEAM_STORE_ASSETS_URL + assets["asset_url_format"].replace(
+            "${FILENAME}", filename
+        )
+
+    async def get_library_capsule_url(
+        self, app_id: int, item: SteamStoreItem | None = None
+    ) -> str | None:
+        """The portrait capsule URL, from the store item or the CDN, else None."""
+        return self.portrait_capsule_url(item) or await self._probe_cdn_asset(
             STEAM_LIBRARY_CAPSULE_URL.format(app_id=app_id)
         )
 

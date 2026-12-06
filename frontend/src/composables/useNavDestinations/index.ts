@@ -11,6 +11,7 @@ import { computed } from "vue";
 import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { usePcCollections } from "@/composables/usePcCollections";
 import storeHeartbeat from "@/stores/heartbeat";
 
 export type NavDestinationId =
@@ -50,9 +51,19 @@ function isUnder(path: string, base: string): boolean {
   return path === base || path.startsWith(`${base}/`);
 }
 
-/** The destination `path` belongs to; gallery sub-routes count as their parent. */
-export function navDestinationAt(path: string): NavDestinationId | null {
+const SMART_COLLECTION_PATH = /^\/collection\/smart\/(\d+)(?:\/|$)/;
+
+/**
+ * The destination `path` belongs to; gallery sub-routes count as their parent,
+ * and the smart collections in `pcCollectionIds` count as the PC tab's.
+ */
+export function navDestinationAt(
+  path: string,
+  pcCollectionIds: ReadonlySet<number> = new Set(),
+): NavDestinationId | null {
   if (path === "/") return "home";
+  const smartId = SMART_COLLECTION_PATH.exec(path)?.[1];
+  if (smartId && pcCollectionIds.has(Number(smartId))) return "pc";
   if (isUnder(path, "/platforms") || isUnder(path, "/platform")) {
     return "platforms";
   }
@@ -88,7 +99,13 @@ export function useNavDestinations(): {
     }),
   );
 
-  const activeId = computed(() => navDestinationAt(route.path));
+  const { pcCollections } = usePcCollections();
+  const pcCollectionIds = computed(
+    () => new Set(pcCollections.value.map(({ id }) => id)),
+  );
+  const activeId = computed(() =>
+    navDestinationAt(route.path, pcCollectionIds.value),
+  );
 
   return { destinations, activeId };
 }

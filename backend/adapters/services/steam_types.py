@@ -19,6 +19,27 @@ class SteamStoreSearchResponse(TypedDict):
     items: list[SteamStoreSearchItem]
 
 
+class SteamStoreItemAssets(TypedDict):
+    asset_url_format: NotRequired[str]
+    library_capsule: NotRequired[str]
+    library_capsule_2x: NotRequired[str]
+
+
+class SteamStoreItem(TypedDict):
+    appid: NotRequired[int]
+    success: int
+    name: NotRequired[str]
+    assets: NotRequired[SteamStoreItemAssets]
+
+
+class SteamStoreItems(TypedDict):
+    store_items: NotRequired[list[SteamStoreItem]]
+
+
+class SteamStoreItemsResponse(TypedDict):
+    response: SteamStoreItems
+
+
 class SteamGenre(TypedDict):
     id: str
     description: str
