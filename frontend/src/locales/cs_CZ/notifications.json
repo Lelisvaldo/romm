@@ -104,6 +104,7 @@
   "send-users": "Uživatelé",
   "send-users-required": "Vyberte alespoň jednoho uživatele",
   "sent": "Odesláno {n} uživatelům | Odesláno {n} uživateli | Odesláno {n} uživatelům | Odesláno {n} uživatelům",
+  "storefront-sign-in-needed": "Znovu se přihlaste do {store}",
   "stream-ended": "Váš stream hry {game} byl ukončen",
   "stream-ended-no-game": "Vaše streamovací relace byla ukončena",
   "task-completed": "Úloha dokončena: {task}",

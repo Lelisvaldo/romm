@@ -104,6 +104,7 @@
   "send-users": "Потребители",
   "send-users-required": "Избери поне един потребител",
   "sent": "Изпратено до {n} потребител | Изпратено до {n} потребители",
+  "storefront-sign-in-needed": "Влезте отново в {store}",
   "stream-ended": "Стриймът ти на {game} беше прекратен",
   "stream-ended-no-game": "Стрийминг сесията ти беше прекратена",
   "task-completed": "Задачата завърши: {task}",

@@ -19,6 +19,7 @@ from adapters.services.gog import (
 from handler.database import db_storefront_library_handler
 from handler.steam_library_handler import steam_library_platform
 from handler.store_library import (
+    StoreLibraryError,
     match_by_name,
     refresh_collections,
     store_only_rom,
@@ -35,8 +36,8 @@ GOG: Final = RomStorefront.GOG.value
 GOG_GAME_TYPES: Final = frozenset({"game", "mod"})
 
 
-class GogLibraryError(Exception):
-    """The account can't be linked or synced; the message says why."""
+class GogLibraryError(StoreLibraryError):
+    """The GOG account can't be linked or synced."""
 
 
 @dataclass
@@ -62,7 +63,8 @@ def _tokens_of(account: StorefrontAccount) -> GogTokens:
         return cast(GogTokens, unseal(account.sealed_tokens))
     except UnsealError as exc:
         raise GogLibraryError(
-            "The GOG sign-in can't be read anymore. Sign in to GOG again"
+            "The GOG sign-in can't be read anymore. Sign in to GOG again",
+            needs_sign_in=True,
         ) from exc
 
 
@@ -100,7 +102,9 @@ async def _fresh_tokens(service: GogService, account: StorefrontAccount) -> GogT
     try:
         tokens = await service.refresh(tokens, _now())
     except GogAuthError as exc:
-        raise GogLibraryError(f"{exc}. Sign in to GOG again") from exc
+        raise GogLibraryError(
+            f"{exc}. Sign in to GOG again", needs_sign_in=True
+        ) from exc
     except GogAPIError as exc:
         raise GogLibraryError(str(exc)) from exc
     db_storefront_library_handler.update_tokens(account.id, _sealed(tokens))
@@ -158,7 +162,9 @@ async def sync_gog_library(user: User) -> GogSyncResult:
         owned = await service.get_owned_ids(tokens)
         stats = await service.get_stats(tokens, account.username)
     except GogAuthError as exc:
-        raise GogLibraryError(f"{exc}. Sign in to GOG again") from exc
+        raise GogLibraryError(
+            f"{exc}. Sign in to GOG again", needs_sign_in=True
+        ) from exc
     except GogAPIError as exc:
         raise GogLibraryError(str(exc)) from exc
 

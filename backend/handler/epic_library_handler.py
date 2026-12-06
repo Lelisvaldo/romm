@@ -19,7 +19,12 @@ from adapters.services.epic import (
 )
 from handler.database import db_storefront_library_handler
 from handler.steam_library_handler import steam_library_platform
-from handler.store_library import match_by_name, refresh_collections, store_only_rom
+from handler.store_library import (
+    StoreLibraryError,
+    match_by_name,
+    refresh_collections,
+    store_only_rom,
+)
 from logger.logger import log
 from models.rom import RomStorefront
 from models.storefront_account import StorefrontAccount, StorefrontLibraryEntry
@@ -29,8 +34,8 @@ from utils.secret_box import UnsealError, seal, unseal
 EPIC: Final = RomStorefront.EPIC.value
 
 
-class EpicLibraryError(Exception):
-    """The account can't be linked or synced; the message says why."""
+class EpicLibraryError(StoreLibraryError):
+    """The Epic account can't be linked or synced."""
 
 
 @dataclass
@@ -62,7 +67,8 @@ def _tokens_of(account: StorefrontAccount) -> EpicTokens:
         return cast(EpicTokens, unseal(account.sealed_tokens))
     except UnsealError as exc:
         raise EpicLibraryError(
-            "The Epic sign-in can't be read anymore. Sign in to Epic again"
+            "The Epic sign-in can't be read anymore. Sign in to Epic again",
+            needs_sign_in=True,
         ) from exc
 
 
@@ -99,7 +105,9 @@ async def _fresh_tokens(service: EpicService, account: StorefrontAccount) -> Epi
     try:
         tokens = await service.refresh(tokens, _now())
     except EpicAuthError as exc:
-        raise EpicLibraryError(f"{exc}. Sign in to Epic again") from exc
+        raise EpicLibraryError(
+            f"{exc}. Sign in to Epic again", needs_sign_in=True
+        ) from exc
     except EpicAPIError as exc:
         raise EpicLibraryError(str(exc)) from exc
     db_storefront_library_handler.update_tokens(account.id, _sealed(tokens))
@@ -171,7 +179,9 @@ async def sync_epic_library(user: User) -> EpicSyncResult:
         library = await service.get_library(tokens)
         playtime = await service.get_playtime(tokens)
     except EpicAuthError as exc:
-        raise EpicLibraryError(f"{exc}. Sign in to Epic again") from exc
+        raise EpicLibraryError(
+            f"{exc}. Sign in to Epic again", needs_sign_in=True
+        ) from exc
     except EpicAPIError as exc:
         raise EpicLibraryError(str(exc)) from exc
 

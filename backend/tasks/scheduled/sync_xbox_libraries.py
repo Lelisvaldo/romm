@@ -4,8 +4,10 @@ from endpoints.sockets.scan import ScanPayload, queue_scan
 from exceptions.socket_exceptions import NoScanWorkerException
 from handler.database import db_storefront_library_handler, db_user_handler
 from handler.scan.sources import ScanType
+from handler.store_library import notify_sign_in_needed
 from handler.xbox_library_handler import XBOX, XboxLibraryError, sync_xbox_library
 from logger.logger import log
+from models.rom import RomStorefront
 from tasks.registry import SYNC_XBOX_LIBRARIES_SPEC
 from tasks.tasks import PeriodicTask
 from utils.context import initialize_context
@@ -58,6 +60,8 @@ class SyncXboxLibrariesTask(PeriodicTask):
                 if user_id is not None:
                     raise
                 log.error(f"Xbox library sync failed for {user.username}: {e}")
+                if e.needs_sign_in:
+                    await notify_sign_in_needed(user.id, RomStorefront.XBOX, e)
             else:
                 log.info(
                     f"Synced {user.username}'s Xbox library: {result.owned} PC "

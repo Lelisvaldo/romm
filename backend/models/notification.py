@@ -34,6 +34,7 @@ class NotificationKind(enum.StrEnum):
     CHANNEL_DISABLED = "channel_disabled"
     DEVICE_INSTALL_COMPLETED = "device_install_completed"
     DEVICE_INSTALL_FAILED = "device_install_failed"
+    STOREFRONT_SIGN_IN_NEEDED = "storefront_sign_in_needed"
 
 
 class NotificationTopic(enum.StrEnum):
@@ -57,6 +58,7 @@ _KIND_TOPICS: Final[dict[str, NotificationTopic]] = {
     NotificationKind.CHANNEL_DISABLED: NotificationTopic.ACCOUNT,
     NotificationKind.DEVICE_INSTALL_COMPLETED: NotificationTopic.DEVICES,
     NotificationKind.DEVICE_INSTALL_FAILED: NotificationTopic.DEVICES,
+    NotificationKind.STOREFRONT_SIGN_IN_NEEDED: NotificationTopic.ACCOUNT,
 }
 
 

@@ -115,6 +115,25 @@ describe("describeNotification", () => {
     });
   });
 
+  it("sends a refused store sign-in to the profile that renews it", () => {
+    setActivePinia(createPinia());
+    storeAuth().setCurrentUser(userFixture({ id: 5 }));
+
+    const view = describeNotification(
+      notification("storefront_sign_in_needed", {
+        storefront: "epic",
+        error: "Token expired",
+      }),
+    );
+
+    expect(view.title).toBe("Sign in to Epic again");
+    expect(view.body).toBe("Token expired");
+    expect(view.to).toEqual({
+      name: ROUTES.USER_PROFILE,
+      params: { user: 5 },
+    });
+  });
+
   it("names the game and device an install landed on", () => {
     const view = describeNotification(
       notification("device_install_completed", {

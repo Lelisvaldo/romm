@@ -23,6 +23,9 @@ class OutboundMessage:
         return "\n\n".join(part for part in (self.body, self.url) if part) or self.title
 
 
+_STOREFRONT_NAMES = {"gog": "GOG", "epic": "Epic", "xbox": "Xbox"}
+
+
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
@@ -78,6 +81,14 @@ def _describe(n: NotificationSchema) -> tuple[str, str | None, str | None]:
                 f"{name} was turned off",
                 _text(data.get("error")),
                 "/notifications?tab=channels",
+            )
+        case NotificationKind.STOREFRONT_SIGN_IN_NEEDED:
+            store = _STOREFRONT_NAMES.get(str(data.get("storefront")), "the store")
+            user_id = _count(data.get("user_id"))
+            return (
+                f"Sign in to {store} again",
+                _text(data.get("error")),
+                f"/user/{user_id}" if user_id else None,
             )
         case (
             NotificationKind.DEVICE_INSTALL_COMPLETED

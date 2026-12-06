@@ -17,6 +17,31 @@ _TRADEMARKS_RE: Final = re.compile(r"[™®©]")
 _NON_ALNUM_RE: Final = re.compile(r"[^0-9a-z]+")
 
 
+class StoreLibraryError(Exception):
+    """The account can't be linked or synced; the message says why."""
+
+    def __init__(self, message: str, *, needs_sign_in: bool = False) -> None:
+        super().__init__(message)
+        # The store refused the saved sign-in, so only the user can fix it.
+        self.needs_sign_in = needs_sign_in
+
+
+async def notify_sign_in_needed(
+    user_id: int, storefront: RomStorefront, error: StoreLibraryError
+) -> None:
+    """Tell the user their store sign-in stopped working, so syncs resume."""
+    # Imported here: the notification handler pulls in the socket server.
+    from handler.notification_handler import notify
+    from models.notification import NotificationKind, NotificationLevel
+
+    await notify(
+        user_id,
+        NotificationKind.STOREFRONT_SIGN_IN_NEEDED,
+        NotificationLevel.WARNING,
+        {"storefront": storefront.value, "user_id": user_id, "error": str(error)},
+    )
+
+
 def game_name_key(name: str) -> str:
     """A name reduced to letters and digits, so two stores' spellings meet."""
     folded = unicodedata.normalize("NFKD", _TRADEMARKS_RE.sub("", name))

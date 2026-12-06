@@ -104,6 +104,7 @@
   "send-users": "Usuarios",
   "send-users-required": "Elige al menos un usuario",
   "sent": "Enviada a {n} usuario | Enviada a {n} usuarios",
+  "storefront-sign-in-needed": "Vuelve a iniciar sesión en {store}",
   "stream-ended": "Se ha terminado tu streaming de {game}",
   "stream-ended-no-game": "Se ha terminado tu sesión de streaming",
   "task-completed": "{task} ha terminado",

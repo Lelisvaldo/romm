@@ -104,6 +104,7 @@
   "send-users": "Użytkownicy",
   "send-users-required": "Wybierz co najmniej jednego użytkownika",
   "sent": "Wysłano do {n} użytkownika | Wysłano do {n} użytkowników | Wysłano do {n} użytkowników",
+  "storefront-sign-in-needed": "Zaloguj się ponownie do {store}",
   "stream-ended": "Twój stream gry {game} został zakończony",
   "stream-ended-no-game": "Twoja sesja streamingu została zakończona",
   "task-completed": "Zadanie zakończone: {task}",

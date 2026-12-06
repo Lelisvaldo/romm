@@ -104,6 +104,7 @@
   "send-users": "Utilizatori",
   "send-users-required": "Alege cel puțin un utilizator",
   "sent": "Trimisă către {n} utilizator | Trimisă către {n} utilizatori",
+  "storefront-sign-in-needed": "Conectează-te din nou la {store}",
   "stream-ended": "Streamul tău pentru {game} a fost oprit",
   "stream-ended-no-game": "Sesiunea ta de streaming a fost oprită",
   "task-completed": "Sarcină finalizată: {task}",

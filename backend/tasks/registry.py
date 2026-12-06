@@ -36,6 +36,7 @@ from config import (
     SCHEDULED_RESCAN_CRON,
     SCHEDULED_RETROACHIEVEMENTS_PROGRESS_SYNC_CRON,
     SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+    SCHEDULED_STORE_LIBRARY_SYNC_CRON,
     SCHEDULED_UPDATE_LAUNCHBOX_METADATA_CRON,
     SCHEDULED_UPDATE_SWITCH_TITLEDB_CRON,
     SYNC_PUSH_PULL_CRON,
@@ -228,9 +229,9 @@ SYNC_GOG_LIBRARIES_SPEC: Final = TaskSpec(
     task_type=TaskType.UPDATE,
     # A first sync reads GOG's catalog for every owned product.
     timeout=max(TASK_TIMEOUT, 30 * 60),
-    # Store libraries sync together, on the Steam schedule.
+    # Store libraries share the Steam switch, on their own weekly schedule.
     enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
-    cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+    cron_string=SCHEDULED_STORE_LIBRARY_SYNC_CRON,
 )
 
 # Also queued for a single user when they sync their linked Epic account.
@@ -243,7 +244,7 @@ SYNC_EPIC_LIBRARIES_SPEC: Final = TaskSpec(
     # A first sync reads Epic's catalog for every owned item.
     timeout=max(TASK_TIMEOUT, 30 * 60),
     enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
-    cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+    cron_string=SCHEDULED_STORE_LIBRARY_SYNC_CRON,
 )
 
 # Also queued for a single user when they sync their linked Xbox account.
@@ -255,7 +256,7 @@ SYNC_XBOX_LIBRARIES_SPEC: Final = TaskSpec(
     task_type=TaskType.UPDATE,
     timeout=max(TASK_TIMEOUT, 30 * 60),
     enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
-    cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+    cron_string=SCHEDULED_STORE_LIBRARY_SYNC_CRON,
 )
 
 SYNC_PUSH_PULL_SPEC: Final = TaskSpec(

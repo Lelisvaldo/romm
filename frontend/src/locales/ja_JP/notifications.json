@@ -104,6 +104,7 @@
   "send-users": "ユーザー",
   "send-users-required": "ユーザーを1人以上選択してください",
   "sent": "{n}人のユーザーに送信しました | {n}人のユーザーに送信しました",
+  "storefront-sign-in-needed": "{store} に再度サインインしてください",
   "stream-ended": "{game}のストリームが終了されました",
   "stream-ended-no-game": "ストリーミングセッションが終了されました",
   "task-completed": "タスクが完了しました: {task}",

@@ -104,6 +104,7 @@
   "send-users": "Användare",
   "send-users-required": "Välj minst en användare",
   "sent": "Skickades till {n} användare | Skickades till {n} användare",
+  "storefront-sign-in-needed": "Logga in på {store} igen",
   "stream-ended": "Din strömning av {game} har avslutats",
   "stream-ended-no-game": "Din strömningssession har avslutats",
   "task-completed": "{task} är klar",

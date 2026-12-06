@@ -104,6 +104,7 @@
   "send-users": "Kullanıcılar",
   "send-users-required": "En az bir kullanıcı seçin",
   "sent": "{n} kullanıcıya gönderildi | {n} kullanıcıya gönderildi",
+  "storefront-sign-in-needed": "{store} hesabına yeniden giriş yap",
   "stream-ended": "{game} yayınınız sonlandırıldı",
   "stream-ended-no-game": "Yayın oturumunuz sonlandırıldı",
   "task-completed": "Görev tamamlandı: {task}",

@@ -88,6 +88,13 @@ def base_url(mocker):
             "https://romm.example.com/notifications?tab=channels",
         ),
         (
+            NotificationKind.STOREFRONT_SIGN_IN_NEEDED,
+            {"storefront": "epic", "user_id": 3, "error": "Token expired"},
+            "Sign in to Epic again",
+            "Token expired",
+            "https://romm.example.com/user/3",
+        ),
+        (
             NotificationKind.DEVICE_INSTALL_COMPLETED,
             {
                 "rom_name": "Zelda",

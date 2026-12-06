@@ -104,6 +104,7 @@
   "send-users": "用户",
   "send-users-required": "请至少选择一位用户",
   "sent": "已发送给 {n} 位用户 | 已发送给 {n} 位用户",
+  "storefront-sign-in-needed": "请重新登录 {store}",
   "stream-ended": "您的 {game} 串流已被终止",
   "stream-ended-no-game": "您的串流会话已被终止",
   "task-completed": "任务已完成：{task}",

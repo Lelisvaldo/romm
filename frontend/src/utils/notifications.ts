@@ -11,6 +11,7 @@ import i18n from "@/locales";
 import { ROUTES } from "@/plugins/routeNames";
 import storeAuth from "@/stores/auth";
 import { count, text } from "@/utils/eventData";
+import { storefrontIcon, storefrontName } from "@/utils/storefront";
 import { STEAM_LIBRARY_SYNC_TASK } from "@/utils/tasks";
 
 interface NotificationView {
@@ -92,13 +93,17 @@ function taskView(
   };
 }
 
-function taskTarget(task: unknown): RouteLocationRaw | null {
-  if (task !== STEAM_LIBRARY_SYNC_TASK) return { name: ROUTES.ADMINISTRATION };
-  // Any user can sync their own Steam library, so it opens their profile.
+function ownProfile(): RouteLocationRaw | null {
   const userId = storeAuth().user?.id;
   return userId
     ? { name: ROUTES.USER_PROFILE, params: { user: userId } }
     : null;
+}
+
+function taskTarget(task: unknown): RouteLocationRaw | null {
+  if (task !== STEAM_LIBRARY_SYNC_TASK) return { name: ROUTES.ADMINISTRATION };
+  // Any user can sync their own Steam library, so it opens their profile.
+  return ownProfile();
 }
 
 const DESCRIBERS: Record<
@@ -151,6 +156,19 @@ const DESCRIBERS: Record<
     to: { name: ROUTES.NOTIFICATIONS, query: { tab: "channels" } },
     toast: true,
   }),
+  storefront_sign_in_needed: (data) => {
+    const storefront = text(data.storefront);
+    return {
+      icon: storefrontIcon(storefront),
+      title: t("notifications.storefront-sign-in-needed", {
+        store: storefront ? storefrontName(storefront) : "",
+      }),
+      body: text(data.error),
+      // The store sections that sign in again live on the profile.
+      to: ownProfile(),
+      toast: true,
+    };
+  },
   device_install_completed: (data) => deviceInstallView(data, false),
   device_install_failed: (data) => deviceInstallView(data, true),
   role_changed: (data) => {

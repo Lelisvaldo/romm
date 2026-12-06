@@ -104,6 +104,7 @@
   "send-users": "Felhasználók",
   "send-users-required": "Válassz legalább egy felhasználót",
   "sent": "Elküldve {n} felhasználónak | Elküldve {n} felhasználónak",
+  "storefront-sign-in-needed": "Jelentkezz be újra: {store}",
   "stream-ended": "A(z) {game} streamed le lett állítva",
   "stream-ended-no-game": "A streaming munkameneted le lett állítva",
   "task-completed": "Feladat befejezve: {task}",

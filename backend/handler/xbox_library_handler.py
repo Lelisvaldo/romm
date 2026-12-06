@@ -14,7 +14,12 @@ from adapters.services.xbox import (
 )
 from handler.database import db_storefront_library_handler
 from handler.steam_library_handler import steam_library_platform
-from handler.store_library import match_by_name, refresh_collections, store_only_rom
+from handler.store_library import (
+    StoreLibraryError,
+    match_by_name,
+    refresh_collections,
+    store_only_rom,
+)
 from models.rom import RomStorefront
 from models.storefront_account import StorefrontAccount, StorefrontLibraryEntry
 from models.user import User
@@ -23,8 +28,8 @@ from utils.secret_box import UnsealError, seal, unseal
 XBOX: Final = RomStorefront.XBOX.value
 
 
-class XboxLibraryError(Exception):
-    """The account can't be linked or synced; the message says why."""
+class XboxLibraryError(StoreLibraryError):
+    """The Xbox account can't be linked or synced."""
 
 
 @dataclass
@@ -45,7 +50,8 @@ def _tokens_of(account: StorefrontAccount) -> XboxTokens:
         return cast(XboxTokens, unseal(account.sealed_tokens))
     except UnsealError as exc:
         raise XboxLibraryError(
-            "The Xbox sign-in can't be read anymore. Sign in to Xbox again"
+            "The Xbox sign-in can't be read anymore. Sign in to Xbox again",
+            needs_sign_in=True,
         ) from exc
 
 
@@ -80,7 +86,9 @@ async def _session(service: XboxService, account: StorefrontAccount) -> XboxSess
     try:
         tokens, session = await service.resume(_tokens_of(account))
     except XboxAuthError as exc:
-        raise XboxLibraryError(f"{exc}. Sign in to Xbox again") from exc
+        raise XboxLibraryError(
+            f"{exc}. Sign in to Xbox again", needs_sign_in=True
+        ) from exc
     except XboxAPIError as exc:
         raise XboxLibraryError(str(exc)) from exc
     # Microsoft rotates refresh tokens, so the new one replaces the old.
@@ -104,7 +112,9 @@ async def sync_xbox_library(user: User) -> XboxSyncResult:
         titles = {title.title_id: title for title in await service.get_titles(session)}
         minutes = await service.get_minutes_played(session, list(titles))
     except XboxAuthError as exc:
-        raise XboxLibraryError(f"{exc}. Sign in to Xbox again") from exc
+        raise XboxLibraryError(
+            f"{exc}. Sign in to Xbox again", needs_sign_in=True
+        ) from exc
     except XboxAPIError as exc:
         raise XboxLibraryError(str(exc)) from exc
 

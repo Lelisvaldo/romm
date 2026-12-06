@@ -5,7 +5,9 @@ from exceptions.socket_exceptions import NoScanWorkerException
 from handler.database import db_storefront_library_handler, db_user_handler
 from handler.epic_library_handler import EPIC, EpicLibraryError, sync_epic_library
 from handler.scan.sources import ScanType
+from handler.store_library import notify_sign_in_needed
 from logger.logger import log
+from models.rom import RomStorefront
 from tasks.registry import SYNC_EPIC_LIBRARIES_SPEC
 from tasks.tasks import PeriodicTask
 from utils.context import initialize_context
@@ -58,6 +60,8 @@ class SyncEpicLibrariesTask(PeriodicTask):
                 if user_id is not None:
                     raise
                 log.error(f"Epic library sync failed for {user.username}: {e}")
+                if e.needs_sign_in:
+                    await notify_sign_in_needed(user.id, RomStorefront.EPIC, e)
             else:
                 log.info(
                     f"Synced {user.username}'s Epic library: {result.owned} owned, "

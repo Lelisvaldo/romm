@@ -418,6 +418,11 @@ SCHEDULED_STEAM_LIBRARY_SYNC_CRON: Final[str] = _get_env(
     "SCHEDULED_STEAM_LIBRARY_SYNC_CRON",
     "30 4 * * *",  # At 4:30 AM every day
 )
+# GOG, Epic and Xbox libraries change rarely, and their saved sign-ins outlast a week.
+SCHEDULED_STORE_LIBRARY_SYNC_CRON: Final[str] = _get_env(
+    "SCHEDULED_STORE_LIBRARY_SYNC_CRON",
+    "0 5 * * 1",  # At 5:00 AM every Monday
+)
 # On by default: the similarity index is what both the "Similar games" section
 # and the personalised feed read, so leaving it off silently empties them.
 ENABLE_SCHEDULED_BUILD_RECOMMENDATIONS: Final[bool] = safe_str_to_bool(
