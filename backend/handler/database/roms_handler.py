@@ -1707,6 +1707,22 @@ class DBRomsHandler(DBBaseHandler):
                 user_id,
             )
 
+        if filters.owned_on_ea is not None:
+            query = self._filter_by_owned_in_store(
+                query,
+                filters.owned_on_ea,
+                RomStorefront.EA.value,
+                user_id,
+            )
+
+        if filters.owned_on_ubisoft is not None:
+            query = self._filter_by_owned_in_store(
+                query,
+                filters.owned_on_ubisoft,
+                RomStorefront.UBISOFT.value,
+                user_id,
+            )
+
         if filters.store_played is not None:
             query = self._filter_by_store_played(
                 query, value=filters.store_played, user_id=user_id

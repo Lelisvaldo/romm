@@ -215,6 +215,48 @@ async function syncBattlenetLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/battlenet/sync`);
 }
 
+async function fetchEaAccount({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema | null>(`/users/${id}/ea`);
+}
+
+async function linkEaAccount({ id, pasted }: { id: number; pasted: string }) {
+  return api.post<StorefrontAccountSchema>(`/users/${id}/ea`, {
+    pasted,
+  });
+}
+
+async function unlinkEaAccount({ id }: { id: number }) {
+  return api.delete(`/users/${id}/ea`);
+}
+
+async function syncEaLibrary({ id }: { id: number }) {
+  return api.post<TaskExecutionResponse>(`/users/${id}/ea/sync`);
+}
+
+async function fetchUbisoftAccount({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema | null>(`/users/${id}/ubisoft`);
+}
+
+async function linkUbisoftAccount({
+  id,
+  pasted,
+}: {
+  id: number;
+  pasted: string;
+}) {
+  return api.post<StorefrontAccountSchema>(`/users/${id}/ubisoft`, {
+    pasted,
+  });
+}
+
+async function unlinkUbisoftAccount({ id }: { id: number }) {
+  return api.delete(`/users/${id}/ubisoft`);
+}
+
+async function syncUbisoftLibrary({ id }: { id: number }) {
+  return api.post<TaskExecutionResponse>(`/users/${id}/ubisoft/sync`);
+}
+
 async function syncXboxLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/xbox/sync`);
 }
@@ -254,7 +296,15 @@ export default {
   unlinkXboxAccount,
   syncXboxLibrary,
   fetchBattlenetAccount,
+  fetchEaAccount,
+  fetchUbisoftAccount,
   linkBattlenetAccount,
+  linkEaAccount,
+  linkUbisoftAccount,
   unlinkBattlenetAccount,
+  unlinkEaAccount,
+  unlinkUbisoftAccount,
   syncBattlenetLibrary,
+  syncEaLibrary,
+  syncUbisoftLibrary,
 };

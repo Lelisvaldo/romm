@@ -21,6 +21,8 @@
 //   ?filterOwnedOnEpic=true|false
 //   ?filterOwnedOnXbox=true|false
 //   ?filterOwnedOnBattlenet=true|false
+//   ?filterOwnedOnEa=true|false
+//   ?filterOwnedOnUbisoft=true|false
 //   ?filterStoreOnly=true|false
 //   ?filterStorePlayed=true|false
 //   ?filterVerified=true|false
@@ -125,6 +127,8 @@ export function useGalleryFilterUrl() {
     filterOwnedOnEpic,
     filterOwnedOnXbox,
     filterOwnedOnBattlenet,
+    filterOwnedOnEa,
+    filterOwnedOnUbisoft,
     filterStoreOnly,
     filterStorePlayed,
     filterVerified,
@@ -183,6 +187,8 @@ export function useGalleryFilterUrl() {
       filterOwnedOnEpic: qBool(q.filterOwnedOnEpic),
       filterOwnedOnXbox: qBool(q.filterOwnedOnXbox),
       filterOwnedOnBattlenet: qBool(q.filterOwnedOnBattlenet),
+      filterOwnedOnEa: qBool(q.filterOwnedOnEa),
+      filterOwnedOnUbisoft: qBool(q.filterOwnedOnUbisoft),
       filterStoreOnly: qBool(q.filterStoreOnly),
       filterStorePlayed: qBool(q.filterStorePlayed),
       filterVerified: qBool(q.filterVerified),
@@ -246,6 +252,10 @@ export function useGalleryFilterUrl() {
       filterOwnedOnXbox.value = url.filterOwnedOnXbox;
     if (url.filterOwnedOnBattlenet !== filterOwnedOnBattlenet.value)
       filterOwnedOnBattlenet.value = url.filterOwnedOnBattlenet;
+    if (url.filterOwnedOnEa !== filterOwnedOnEa.value)
+      filterOwnedOnEa.value = url.filterOwnedOnEa;
+    if (url.filterOwnedOnUbisoft !== filterOwnedOnUbisoft.value)
+      filterOwnedOnUbisoft.value = url.filterOwnedOnUbisoft;
     if (url.filterStoreOnly !== filterStoreOnly.value)
       filterStoreOnly.value = url.filterStoreOnly;
     if (url.filterStorePlayed !== filterStorePlayed.value)
@@ -407,6 +417,8 @@ export function useGalleryFilterUrl() {
     setBool("filterOwnedOnEpic", filterOwnedOnEpic.value);
     setBool("filterOwnedOnXbox", filterOwnedOnXbox.value);
     setBool("filterOwnedOnBattlenet", filterOwnedOnBattlenet.value);
+    setBool("filterOwnedOnEa", filterOwnedOnEa.value);
+    setBool("filterOwnedOnUbisoft", filterOwnedOnUbisoft.value);
     setBool("filterStoreOnly", filterStoreOnly.value);
     setBool("filterStorePlayed", filterStorePlayed.value);
     setBool("filterVerified", filterVerified.value);
@@ -528,6 +540,8 @@ export function useGalleryFilterUrl() {
       filterOwnedOnEpic,
       filterOwnedOnXbox,
       filterOwnedOnBattlenet,
+      filterOwnedOnEa,
+      filterOwnedOnUbisoft,
       filterStoreOnly,
       filterStorePlayed,
       filterVerified,

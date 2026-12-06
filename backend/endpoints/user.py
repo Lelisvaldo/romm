@@ -53,6 +53,12 @@ from handler.database import (
     db_user_handler,
 )
 from handler.device_install import device_install_handler
+from handler.ea_library_handler import (
+    EA,
+    EaLibraryError,
+    link_ea_account,
+    unlink_ea_account,
+)
 from handler.epic_library_handler import (
     EPIC,
     EpicLibraryError,
@@ -82,6 +88,12 @@ from handler.steam_library_handler import (
     resolve_steam_account,
     unlink_steam_profile,
 )
+from handler.ubisoft_library_handler import (
+    UBISOFT,
+    UbisoftLibraryError,
+    link_ubisoft_account,
+    unlink_ubisoft_account,
+)
 from handler.xbox_library_handler import (
     XBOX,
     XboxLibraryError,
@@ -95,12 +107,16 @@ from models.user import TEXT_FIELD_LENGTH, Role, User
 from tasks.registry import (
     SYNC_BATTLENET_LIBRARIES_SPEC,
     SYNC_BATTLENET_LIBRARIES_TASK,
+    SYNC_EA_LIBRARIES_SPEC,
+    SYNC_EA_LIBRARIES_TASK,
     SYNC_EPIC_LIBRARIES_SPEC,
     SYNC_EPIC_LIBRARIES_TASK,
     SYNC_GOG_LIBRARIES_SPEC,
     SYNC_GOG_LIBRARIES_TASK,
     SYNC_STEAM_LIBRARIES_SPEC,
     SYNC_STEAM_LIBRARIES_TASK,
+    SYNC_UBISOFT_LIBRARIES_SPEC,
+    SYNC_UBISOFT_LIBRARIES_TASK,
     SYNC_XBOX_LIBRARIES_SPEC,
     SYNC_XBOX_LIBRARIES_TASK,
     enqueue_task,
@@ -1113,6 +1129,8 @@ def get_storefront_accounts(
         _store_account_schema(user.id, EPIC),
         _store_account_schema(user.id, XBOX),
         _store_account_schema(user.id, BATTLENET),
+        _store_account_schema(user.id, EA),
+        _store_account_schema(user.id, UBISOFT),
     ]
     return [account for account in accounts if account is not None]
 
@@ -1582,4 +1600,230 @@ async def sync_battlenet(
     )
     return build_task_execution_response(
         job, SYNC_BATTLENET_LIBRARIES_TASK, job.meta["task_name"]
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/ea",
+    [Scope.ME_READ],
+    summary="Get the linked EA account",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_ea_account(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontAccountSchema | None:
+    """The user's linked EA account and its games at the last sync."""
+    user = _get_manageable_user(request, id)
+    return _store_account_schema(user.id, EA)
+
+
+@protected_route(
+    router.post,
+    "/{id}/ea",
+    [Scope.ME_WRITE],
+    summary="Link a EA account",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+    },
+)
+async def link_ea(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+    pasted: Annotated[
+        str,
+        Body(
+            embed=True,
+            max_length=262144,
+            description=(
+                "The remid login cookie from accounts.ea.com, or a cookie line holding it."
+            ),
+        ),
+    ],
+) -> StorefrontAccountSchema:
+    """Link EA from a login cookie RomM keeps and renews."""
+    user = _get_manageable_user(request, id)
+    try:
+        await link_ea_account(user, pasted)
+    except EaLibraryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    _queue_first_sync(
+        SYNC_EA_LIBRARIES_TASK,
+        SYNC_EA_LIBRARIES_SPEC,
+        user,
+        request.user.id,
+    )
+    schema = _store_account_schema(user.id, EA)
+    assert schema is not None
+    return schema
+
+
+@protected_route(
+    router.delete,
+    "/{id}/ea",
+    [Scope.ME_WRITE],
+    summary="Unlink a EA account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def unlink_ea(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> None:
+    """Unlink a user's EA account and forget which games it owns."""
+    user = _get_manageable_user(request, id)
+    unlink_ea_account(user)
+
+
+@protected_route(
+    router.post,
+    "/{id}/ea/sync",
+    [Scope.ME_WRITE],
+    summary="Sync a EA library",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {},
+    },
+)
+async def sync_ea(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> TaskExecutionResponse:
+    """Queue an import of the games a user's linked EA account owns."""
+    user = _get_manageable_user(request, id)
+    if db_storefront_library_handler.get_account(user.id, EA) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link a EA account first",
+        )
+    assert_task_worker(QUEUES_BY_NAME[SYNC_EA_LIBRARIES_SPEC.queue_name], "the sync")
+    job = enqueue_task(
+        SYNC_EA_LIBRARIES_TASK,
+        task_kwargs={"user_id": user.id},
+        run_by_user_id=request.user.id,
+    )
+    return build_task_execution_response(
+        job, SYNC_EA_LIBRARIES_TASK, job.meta["task_name"]
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/ubisoft",
+    [Scope.ME_READ],
+    summary="Get the linked Ubisoft account",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_ubisoft_account(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontAccountSchema | None:
+    """The user's linked Ubisoft account and its games at the last sync."""
+    user = _get_manageable_user(request, id)
+    return _store_account_schema(user.id, UBISOFT)
+
+
+@protected_route(
+    router.post,
+    "/{id}/ubisoft",
+    [Scope.ME_WRITE],
+    summary="Link a Ubisoft account",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+    },
+)
+async def link_ubisoft(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+    pasted: Annotated[
+        str,
+        Body(
+            embed=True,
+            max_length=262144,
+            description=(
+                "The PRODloginData value connect.ubisoft.com keeps in local storage, or its rememberMeTicket."
+            ),
+        ),
+    ],
+) -> StorefrontAccountSchema:
+    """Link Ubisoft from a remember-me ticket RomM keeps and renews."""
+    user = _get_manageable_user(request, id)
+    try:
+        await link_ubisoft_account(user, pasted)
+    except UbisoftLibraryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    _queue_first_sync(
+        SYNC_UBISOFT_LIBRARIES_TASK,
+        SYNC_UBISOFT_LIBRARIES_SPEC,
+        user,
+        request.user.id,
+    )
+    schema = _store_account_schema(user.id, UBISOFT)
+    assert schema is not None
+    return schema
+
+
+@protected_route(
+    router.delete,
+    "/{id}/ubisoft",
+    [Scope.ME_WRITE],
+    summary="Unlink a Ubisoft account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def unlink_ubisoft(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> None:
+    """Unlink a user's Ubisoft account and forget which games it owns."""
+    user = _get_manageable_user(request, id)
+    unlink_ubisoft_account(user)
+
+
+@protected_route(
+    router.post,
+    "/{id}/ubisoft/sync",
+    [Scope.ME_WRITE],
+    summary="Sync a Ubisoft library",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {},
+    },
+)
+async def sync_ubisoft(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> TaskExecutionResponse:
+    """Queue an import of the games a user's linked Ubisoft account owns."""
+    user = _get_manageable_user(request, id)
+    if db_storefront_library_handler.get_account(user.id, UBISOFT) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link a Ubisoft account first",
+        )
+    assert_task_worker(
+        QUEUES_BY_NAME[SYNC_UBISOFT_LIBRARIES_SPEC.queue_name], "the sync"
+    )
+    job = enqueue_task(
+        SYNC_UBISOFT_LIBRARIES_TASK,
+        task_kwargs={"user_id": user.id},
+        run_by_user_id=request.user.id,
+    )
+    return build_task_execution_response(
+        job, SYNC_UBISOFT_LIBRARIES_TASK, job.meta["task_name"]
     )

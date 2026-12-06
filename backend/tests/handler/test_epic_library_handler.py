@@ -13,11 +13,11 @@ from handler.database import db_rom_handler, db_storefront_library_handler
 from handler.epic_library_handler import (
     EPIC,
     EpicLibraryError,
-    epic_app_id,
     link_epic_account,
     sync_epic_library,
     unlink_epic_account,
 )
+from handler.store_library import text_app_id
 from models.platform import Platform
 from models.rom import RomStorefront
 from models.user import User
@@ -71,9 +71,9 @@ async def epic_user(epic: MagicMock, admin_user: User) -> User:
 
 
 def test_app_ids_are_stable_and_fit_a_bigint():
-    assert epic_app_id("cat-1") == epic_app_id("cat-1")
-    assert epic_app_id("cat-1") != epic_app_id("cat-2")
-    assert 0 <= epic_app_id("cat-1") < 2**63
+    assert text_app_id("cat-1") == text_app_id("cat-1")
+    assert text_app_id("cat-1") != text_app_id("cat-2")
+    assert 0 <= text_app_id("cat-1") < 2**63
 
 
 async def test_linking_seals_the_tokens(epic: MagicMock, admin_user: User):
@@ -118,7 +118,7 @@ async def test_sync_adds_store_only_games_and_skips_the_rest(
     assert rom.url_cover == "https://cdn/Control.jpg"
     [copy] = storefront_copies(rom, epic_user.id)
     assert (copy.storefront, copy.playtime_minutes) == ("epic", 95)
-    assert copy.app_id == epic_app_id("cat-Fern")
+    assert copy.app_id == text_app_id("cat-Fern")
     assert copy.launch_url == (
         "com.epicgames.launcher://apps/ns-Fern%3Acat-Fern%3AFern"
         "?action=launch&silent=true"
@@ -174,7 +174,7 @@ async def test_sync_puts_a_game_owned_on_steam_too_on_its_rom(
     result = await sync_epic_library(epic_user)
 
     assert (result.created, result.linked) == (0, 1)
-    app_id = epic_app_id("cat-Fern")
+    app_id = text_app_id("cat-Fern")
     assert db_storefront_library_handler.get_rom_ids_by_app_id(EPIC, [app_id]) == {
         app_id: steam_rom.id
     }

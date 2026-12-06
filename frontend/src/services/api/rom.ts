@@ -197,6 +197,8 @@ export interface GetRomsParams {
   filterOwnedOnEpic?: boolean | null;
   filterOwnedOnXbox?: boolean | null;
   filterOwnedOnBattlenet?: boolean | null;
+  filterOwnedOnEa?: boolean | null;
+  filterOwnedOnUbisoft?: boolean | null;
   filterStoreOnly?: boolean | null;
   filterStorePlayed?: boolean | null;
   filterVerified?: boolean | null;
@@ -270,6 +272,8 @@ export function buildGetRomsQuery({
   filterOwnedOnEpic = null,
   filterOwnedOnXbox = null,
   filterOwnedOnBattlenet = null,
+  filterOwnedOnEa = null,
+  filterOwnedOnUbisoft = null,
   filterStoreOnly = null,
   filterStorePlayed = null,
   filterVerified = null,
@@ -440,6 +444,10 @@ export function buildGetRomsQuery({
     ...(filterOwnedOnXbox !== null ? { owned_on_xbox: filterOwnedOnXbox } : {}),
     ...(filterOwnedOnBattlenet !== null
       ? { owned_on_battlenet: filterOwnedOnBattlenet }
+      : {}),
+    ...(filterOwnedOnEa !== null ? { owned_on_ea: filterOwnedOnEa } : {}),
+    ...(filterOwnedOnUbisoft !== null
+      ? { owned_on_ubisoft: filterOwnedOnUbisoft }
       : {}),
     ...(filterStoreOnly !== null ? { store_only: filterStoreOnly } : {}),
     ...(filterStorePlayed !== null ? { store_played: filterStorePlayed } : {}),

@@ -85,4 +85,12 @@ const logoOnly = computed(() => props.compact && logo.value !== null);
 .r-store-badge--battlenet {
   border-color: var(--r-color-provider-battlenet);
 }
+
+.r-store-badge--ea {
+  border-color: var(--r-color-provider-ea);
+}
+
+.r-store-badge--ubisoft {
+  border-color: var(--r-color-provider-ubisoft);
+}
 </style>

@@ -27,8 +27,10 @@ import EpicLibrarySection from "@/components/Settings/EpicLibrarySection.vue";
 import GogLibrarySection from "@/components/Settings/GogLibrarySection.vue";
 import XboxLibrarySection from "@/components/Settings/XboxLibrarySection.vue";
 import BattlenetLibrarySection from "@/components/Settings/BattlenetLibrarySection.vue";
+import EaLibrarySection from "@/components/Settings/EaLibrarySection.vue";
 import SteamLibrarySection from "@/components/Settings/SteamLibrarySection.vue";
 import StoreAccountsSection from "@/components/Settings/StoreAccountsSection.vue";
+import UbisoftLibrarySection from "@/components/Settings/UbisoftLibrarySection.vue";
 import PasswordField from "@/components/shared/PasswordField.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
 import { useSnackbar } from "@/composables/useSnackbar";
@@ -364,6 +366,8 @@ onMounted(reset);
       <EpicLibrarySection />
       <XboxLibrarySection />
       <BattlenetLibrarySection />
+      <EaLibrarySection />
+      <UbisoftLibrarySection />
     </template>
 
     <!-- Skeleton: shown until userToEdit is hydrated from auth.user. -->

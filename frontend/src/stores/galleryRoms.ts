@@ -426,6 +426,8 @@ export default defineStore("v2GalleryRoms", {
         filterOwnedOnEpic: galleryFilter.filterOwnedOnEpic,
         filterOwnedOnXbox: galleryFilter.filterOwnedOnXbox,
         filterOwnedOnBattlenet: galleryFilter.filterOwnedOnBattlenet,
+        filterOwnedOnEa: galleryFilter.filterOwnedOnEa,
+        filterOwnedOnUbisoft: galleryFilter.filterOwnedOnUbisoft,
         filterStoreOnly: galleryFilter.filterStoreOnly,
         filterStorePlayed: galleryFilter.filterStorePlayed,
         filterVerified: galleryFilter.filterVerified,

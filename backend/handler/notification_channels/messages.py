@@ -28,6 +28,8 @@ _STOREFRONT_NAMES = {
     "epic": "Epic",
     "xbox": "Xbox",
     "battlenet": "Battle.net",
+    "ea": "EA",
+    "ubisoft": "Ubisoft",
 }
 
 

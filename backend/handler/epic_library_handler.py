@@ -1,6 +1,5 @@
 """Linking a user's Epic Games account and importing the games it owns."""
 
-import hashlib
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -24,6 +23,7 @@ from handler.store_library import (
     match_by_name,
     refresh_collections,
     store_only_rom,
+    text_app_id,
 )
 from logger.logger import log
 from models.rom import RomStorefront
@@ -46,12 +46,6 @@ class EpicSyncResult:
     skipped: int = 0
     removed: int = 0
     new_rom_ids: list[int] = field(default_factory=list)
-
-
-def epic_app_id(catalog_item_id: str) -> int:
-    """A stable 63-bit number standing in for Epic's text id as the entry's app id."""
-    digest = hashlib.blake2b(catalog_item_id.encode(), digest_size=8).digest()
-    return int.from_bytes(digest, "big") & ((1 << 63) - 1)
 
 
 def _now() -> float:
@@ -130,7 +124,7 @@ async def _catalog(
         if record is None or not record.title or not record.is_game:
             skipped += 1
             continue
-        games[epic_app_id(item.catalog_item_id)] = record
+        games[text_app_id(item.catalog_item_id)] = record
     return games, skipped
 
 
@@ -188,7 +182,7 @@ async def sync_epic_library(user: User) -> EpicSyncResult:
     # One catalog item can come back once per sandbox; keep the first.
     items: dict[int, EpicLibraryItem] = {}
     for item in library:
-        items.setdefault(epic_app_id(item.catalog_item_id), item)
+        items.setdefault(text_app_id(item.catalog_item_id), item)
 
     platform = await steam_library_platform()
     known = db_storefront_library_handler.get_rom_ids_by_app_id(EPIC, list(items))

@@ -621,11 +621,23 @@ def steam_copy(entry: SteamLibraryEntry) -> StorefrontCopySchema:
 
 def store_copy(entry: StorefrontLibraryEntry) -> StorefrontCopySchema:
     from adapters.services.battlenet import BATTLENET_LAUNCH_URL, BATTLENET_STORE_URL
+    from adapters.services.ea import EA_LAUNCH_URL, EA_STORE_URL
     from adapters.services.epic import EPIC_LAUNCH_URL, EPIC_STORE_URL
     from adapters.services.gog import GOG_LAUNCH_URL, GOG_STORE_URL
+    from adapters.services.ubisoft import UBISOFT_STORE_URL
     from adapters.services.xbox import XBOX_LAUNCH_URL, XBOX_STORE_URL
 
-    if entry.storefront == RomStorefront.BATTLENET.value:
+    if entry.storefront == RomStorefront.EA.value:
+        launch_url = (
+            EA_LAUNCH_URL.format(offer_id=quote(entry.launch_ref, safe=""))
+            if entry.launch_ref
+            else ""
+        )
+        store_url = EA_STORE_URL
+    elif entry.storefront == RomStorefront.UBISOFT.value:
+        launch_url = ""
+        store_url = UBISOFT_STORE_URL
+    elif entry.storefront == RomStorefront.BATTLENET.value:
         launch_url = (
             BATTLENET_LAUNCH_URL.format(product=quote(entry.launch_ref, safe=""))
             if entry.launch_ref

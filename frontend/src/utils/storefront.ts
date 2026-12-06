@@ -35,9 +35,10 @@ export function romVrLevel(
   return null;
 }
 
-// The "(steam-<appid>)", "(gog-<id>)", "(xbox-<titleid>)", "(battlenet-<titleid>)"
-// or "(epic-<appName>)" tag a store-only game's folder name carries.
-const STORE_ID_TAG = /^(?:(?:steam|gog|xbox|battlenet)-\d+|epic-[A-Za-z0-9]+)$/;
+// The "(<store>-<number>)" or "(epic-<appName>)" tag a store-only game's
+// folder name carries.
+const STORE_ID_TAG =
+  /^(?:(?:steam|gog|xbox|battlenet|ea|ubisoft)-\d+|epic-[A-Za-z0-9]+)$/;
 
 /** The tags worth showing as chips: not the store id, nor the VR labels the
  *  origin line already shows as a badge. */

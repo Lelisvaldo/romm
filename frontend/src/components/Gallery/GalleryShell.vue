@@ -170,6 +170,8 @@ const {
   filterOwnedOnEpic,
   filterOwnedOnXbox,
   filterOwnedOnBattlenet,
+  filterOwnedOnEa,
+  filterOwnedOnUbisoft,
   filterStoreOnly,
   filterStorePlayed,
   filterVerified,
@@ -228,6 +230,8 @@ const filterActiveCount = computed(() => {
   if (filterOwnedOnEpic.value !== null) n += 1;
   if (filterOwnedOnXbox.value !== null) n += 1;
   if (filterOwnedOnBattlenet.value !== null) n += 1;
+  if (filterOwnedOnEa.value !== null) n += 1;
+  if (filterOwnedOnUbisoft.value !== null) n += 1;
   if (filterStoreOnly.value !== null) n += 1;
   if (filterStorePlayed.value !== null) n += 1;
   if (filterVerified.value !== null) n += 1;
@@ -278,6 +282,8 @@ watch(
     filterOwnedOnEpic,
     filterOwnedOnXbox,
     filterOwnedOnBattlenet,
+    filterOwnedOnEa,
+    filterOwnedOnUbisoft,
     filterStoreOnly,
     filterStorePlayed,
     filterVerified,
@@ -405,6 +411,8 @@ const storeFilterActive = computed(
     filterOwnedOnEpic.value !== null ||
     filterOwnedOnXbox.value !== null ||
     filterOwnedOnBattlenet.value !== null ||
+    filterOwnedOnEa.value !== null ||
+    filterOwnedOnUbisoft.value !== null ||
     filterStoreOnly.value !== null ||
     filterStorePlayed.value !== null,
 );

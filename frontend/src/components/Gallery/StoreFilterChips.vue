@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // StoreFilterChips: one-tap store filters for a library that holds store
-// games. Each chip toggles one gallery filter; "Store only" and "File on the
-// server" are the two sides of the same filter, so they exclude each other.
+// games. One store at a time, since two would only show games owned on both.
+// "Store only" and "On the server" are the two sides of the same filter.
 import { storeToRefs } from "pinia";
 import { computed, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
+import StorefrontLogo from "@/components/shared/StorefrontLogo.vue";
+import { RIcon } from "@/lib";
 import storeGalleryFilter from "@/stores/galleryFilter";
 import { storefrontName } from "@/utils/storefront";
 
@@ -17,6 +19,8 @@ const {
   filterOwnedOnEpic,
   filterOwnedOnXbox,
   filterOwnedOnBattlenet,
+  filterOwnedOnEa,
+  filterOwnedOnUbisoft,
   filterStoreOnly,
   filterStorePlayed,
 } = storeToRefs(storeGalleryFilter());
@@ -26,6 +30,8 @@ interface Chip {
   label: string;
   filter: Ref<boolean | null>;
   on: boolean;
+  store?: string;
+  icon?: string;
 }
 
 const OWNED_FILTERS: Record<string, Ref<boolean | null>> = {
@@ -34,6 +40,8 @@ const OWNED_FILTERS: Record<string, Ref<boolean | null>> = {
   epic: filterOwnedOnEpic,
   xbox: filterOwnedOnXbox,
   battlenet: filterOwnedOnBattlenet,
+  ea: filterOwnedOnEa,
+  ubisoft: filterOwnedOnUbisoft,
 };
 
 const chips = computed<Chip[]>(() => [
@@ -47,29 +55,37 @@ const chips = computed<Chip[]>(() => [
       label: storefrontName(store),
       filter,
       on: true,
+      store,
     })),
   {
     id: "store-only",
     label: t("gallery.store-filter-store-only"),
     filter: filterStoreOnly,
     on: true,
+    icon: "mdi-cart-outline",
   },
   {
     id: "on-server",
     label: t("gallery.store-filter-on-server"),
     filter: filterStoreOnly,
     on: false,
+    icon: "mdi-server",
   },
   {
     id: "played",
     label: t("gallery.store-filter-played"),
     filter: filterStorePlayed,
     on: true,
+    icon: "mdi-gamepad-variant-outline",
   },
 ]);
 
 function toggle(chip: Chip) {
-  chip.filter.value = chip.filter.value === chip.on ? null : chip.on;
+  const turningOn = chip.filter.value !== chip.on;
+  if (chip.store && turningOn) {
+    for (const filter of Object.values(OWNED_FILTERS)) filter.value = null;
+  }
+  chip.filter.value = turningOn ? chip.on : null;
 }
 </script>
 
@@ -88,6 +104,13 @@ function toggle(chip: Chip) {
       :aria-pressed="chip.filter.value === chip.on"
       @click="toggle(chip)"
     >
+      <StorefrontLogo v-if="chip.store" :storefront="chip.store" :size="14" />
+      <RIcon
+        v-else-if="chip.icon"
+        :icon="chip.icon"
+        size="14"
+        aria-hidden="true"
+      />
       {{ chip.label }}
     </button>
   </div>
@@ -101,6 +124,9 @@ function toggle(chip: Chip) {
 }
 
 .r-store-chips__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 10px;
   border: 1px solid var(--r-color-border);
   border-radius: var(--r-radius-pill);

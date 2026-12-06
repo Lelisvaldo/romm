@@ -1,5 +1,6 @@
 """Pieces every store library import shares: name matching and store-only roms."""
 
+import hashlib
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
@@ -40,6 +41,12 @@ async def notify_sign_in_needed(
         NotificationLevel.WARNING,
         {"storefront": storefront.value, "user_id": user_id, "error": str(error)},
     )
+
+
+def text_app_id(store_id: str) -> int:
+    """A stable 63-bit number standing in for a store's text id as an entry's app id."""
+    digest = hashlib.blake2b(store_id.encode(), digest_size=8).digest()
+    return int.from_bytes(digest, "big") & ((1 << 63) - 1)
 
 
 def game_name_key(name: str) -> str:

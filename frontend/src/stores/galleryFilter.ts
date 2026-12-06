@@ -55,6 +55,8 @@ const buildDefaultFilterState = () => ({
   filterOwnedOnEpic: null as boolean | null, // null = all, true = owned on Epic, false = not
   filterOwnedOnXbox: null as boolean | null, // null = all, true = played on Xbox, false = not
   filterOwnedOnBattlenet: null as boolean | null, // null = all, true = owned on Battle.net, false = not
+  filterOwnedOnEa: null as boolean | null, // null = all, true = owned on EA, false = not
+  filterOwnedOnUbisoft: null as boolean | null, // null = all, true = owned on Ubisoft, false = not
   filterStoreOnly: null as boolean | null, // null = all, true = store-only, false = has a file
   filterStorePlayed: null as boolean | null, // null = all, true = played in a store, false = never
   filterVerified: null as boolean | null, // null = all, true = verified, false = not verified
@@ -473,6 +475,8 @@ export default defineStore("galleryFilter", {
         this.filterOwnedOnEpic !== null ||
         this.filterOwnedOnXbox !== null ||
         this.filterOwnedOnBattlenet !== null ||
+        this.filterOwnedOnEa !== null ||
+        this.filterOwnedOnUbisoft !== null ||
         this.filterStoreOnly !== null ||
         this.filterStorePlayed !== null ||
         this.filterVerified !== null ||
@@ -531,6 +535,8 @@ export default defineStore("galleryFilter", {
       this.filterOwnedOnEpic = null;
       this.filterOwnedOnXbox = null;
       this.filterOwnedOnBattlenet = null;
+      this.filterOwnedOnEa = null;
+      this.filterOwnedOnUbisoft = null;
       this.filterStoreOnly = null;
       this.filterStorePlayed = null;
       this.filterVerified = null;

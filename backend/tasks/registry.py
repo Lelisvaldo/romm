@@ -273,6 +273,32 @@ SYNC_BATTLENET_LIBRARIES_SPEC: Final = TaskSpec(
     cron_string=SCHEDULED_STORE_LIBRARY_SYNC_CRON,
 )
 
+# Also queued for a single user when they sync their linked EA account.
+SYNC_EA_LIBRARIES_TASK: Final = "sync_ea_libraries"
+SYNC_EA_LIBRARIES_SPEC: Final = TaskSpec(
+    implementation=("tasks.scheduled.sync_ea_libraries.sync_ea_libraries_task"),
+    title="EA library sync",
+    description="Imports the games each linked EA account owns",
+    task_type=TaskType.UPDATE,
+    timeout=max(TASK_TIMEOUT, 30 * 60),
+    enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
+    cron_string=SCHEDULED_STORE_LIBRARY_SYNC_CRON,
+)
+
+# Also queued for a single user when they sync their linked Ubisoft account.
+SYNC_UBISOFT_LIBRARIES_TASK: Final = "sync_ubisoft_libraries"
+SYNC_UBISOFT_LIBRARIES_SPEC: Final = TaskSpec(
+    implementation=(
+        "tasks.scheduled.sync_ubisoft_libraries.sync_ubisoft_libraries_task"
+    ),
+    title="Ubisoft library sync",
+    description="Imports the games each linked Ubisoft account owns",
+    task_type=TaskType.UPDATE,
+    timeout=max(TASK_TIMEOUT, 30 * 60),
+    enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
+    cron_string=SCHEDULED_STORE_LIBRARY_SYNC_CRON,
+)
+
 SYNC_PUSH_PULL_SPEC: Final = TaskSpec(
     implementation="tasks.sync_push_pull_task.sync_push_pull_task",
     title="Push-Pull Sync",
@@ -374,6 +400,8 @@ SCHEDULED_TASKS: Final[dict[str, TaskSpec]] = {
     SYNC_EPIC_LIBRARIES_TASK: SYNC_EPIC_LIBRARIES_SPEC,
     SYNC_XBOX_LIBRARIES_TASK: SYNC_XBOX_LIBRARIES_SPEC,
     SYNC_BATTLENET_LIBRARIES_TASK: SYNC_BATTLENET_LIBRARIES_SPEC,
+    SYNC_EA_LIBRARIES_TASK: SYNC_EA_LIBRARIES_SPEC,
+    SYNC_UBISOFT_LIBRARIES_TASK: SYNC_UBISOFT_LIBRARIES_SPEC,
     "sync_push_pull": SYNC_PUSH_PULL_SPEC,
 }
 
