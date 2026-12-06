@@ -61,6 +61,7 @@ const defaultHeartbeat: Heartbeat = {
     LIBRARY_PLATFORM_SLUG: "win",
     SCHEDULED_SYNC_ENABLED: false,
     SCHEDULED_SYNC_CRON: "",
+    SCHEDULED_STORE_SYNC_CRON: "",
   },
   OIDC: {
     ENABLED: false,

@@ -8,4 +8,5 @@ export type StorefrontsDict = {
   LIBRARY_PLATFORM_SLUG: string;
   SCHEDULED_SYNC_ENABLED: boolean;
   SCHEDULED_SYNC_CRON: string;
+  SCHEDULED_STORE_SYNC_CRON: string;
 };

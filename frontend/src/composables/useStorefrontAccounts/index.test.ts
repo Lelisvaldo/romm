@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyCronTime, latestSync } from "./index";
+import { dailyCronTime, latestSync, weeklyCronTime } from "./index";
 
 const account = (last_synced_at: string | null) => ({
   storefront: "steam",
@@ -37,5 +37,20 @@ describe("latestSync", () => {
       ]),
     ).toBe("2026-12-06T12:51:00Z");
     expect(latestSync([account(null)])).toBeNull();
+  });
+});
+
+describe("weeklyCronTime", () => {
+  it("reads a once-a-week cron as a local weekday and time", () => {
+    const at = new Date(Date.UTC(2024, 0, 8, 5, 0));
+    expect(weeklyCronTime("0 5 * * 1")).toEqual({
+      weekday: at.toLocaleDateString(undefined, { weekday: "long" }),
+      time: `${String(at.getHours()).padStart(2, "0")}:00`,
+    });
+  });
+
+  it("is null for any other schedule", () => {
+    expect(weeklyCronTime("0 5 * * *")).toBeNull();
+    expect(weeklyCronTime("0 5 * * 1-5")).toBeNull();
   });
 });

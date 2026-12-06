@@ -27,6 +27,29 @@ export function dailyCronTime(
   return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 }
 
+const WEEKLY_CRON_RE = /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+([0-6])$/;
+
+/** The local weekday and "HH:MM" of a once-a-week cron, which the scheduler
+ *  reads as UTC; null for any other schedule. */
+export function weeklyCronTime(
+  cron: string,
+): { weekday: string; time: string } | null {
+  const match = WEEKLY_CRON_RE.exec(cron.trim());
+  if (!match) return null;
+  const [minute, hour, weekday] = match.slice(1).map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  if (minute > 59 || hour > 23) return null;
+  // 7 January 2024 was a Sunday, cron's day 0.
+  const at = new Date(Date.UTC(2024, 0, 7 + weekday, hour, minute));
+  return {
+    weekday: at.toLocaleDateString(undefined, { weekday: "long" }),
+    time: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`,
+  };
+}
+
 /** The most recent sync among `accounts`, or null when none has synced. */
 export function latestSync(
   accounts: readonly StorefrontAccountSchema[],

@@ -9,6 +9,7 @@ import StorefrontBadge from "@/components/shared/StorefrontBadge.vue";
 import {
   dailyCronTime,
   useStorefrontAccounts,
+  weeklyCronTime,
 } from "@/composables/useStorefrontAccounts";
 import storeHeartbeat from "@/stores/heartbeat";
 
@@ -31,9 +32,18 @@ const schedule = computed(() => {
   const stores = heartbeat.value.STOREFRONTS;
   if (!stores.SCHEDULED_SYNC_ENABLED) return t("settings.stores-sync-manual");
   const time = dailyCronTime(stores.SCHEDULED_SYNC_CRON);
-  return time
-    ? t("settings.stores-sync-daily", { time })
-    : t("settings.stores-sync-cron", { cron: stores.SCHEDULED_SYNC_CRON });
+  const steam = time
+    ? t("settings.stores-sync-steam-daily", { time })
+    : t("settings.stores-sync-steam-cron", {
+        cron: stores.SCHEDULED_SYNC_CRON,
+      });
+  const weekly = weeklyCronTime(stores.SCHEDULED_STORE_SYNC_CRON);
+  const others = weekly
+    ? t("settings.stores-sync-others-weekly", weekly)
+    : t("settings.stores-sync-others-cron", {
+        cron: stores.SCHEDULED_STORE_SYNC_CRON,
+      });
+  return `${steam} ${others}`;
 });
 </script>
 

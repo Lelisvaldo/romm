@@ -64,6 +64,7 @@ def test_heartbeat(client):
         "LIBRARY_PLATFORM_SLUG": "win",
         "SCHEDULED_SYNC_ENABLED": False,
         "SCHEDULED_SYNC_CRON": "30 4 * * *",
+        "SCHEDULED_STORE_SYNC_CRON": "0 5 * * 1",
     }
 
     assert "OIDC" in heartbeat
