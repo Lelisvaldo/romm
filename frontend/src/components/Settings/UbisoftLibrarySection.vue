@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // UbisoftLibrarySection: links a RomM account to Ubisoft and imports the PC
 // games it owns. Ubisoft has no sign-in for other apps, so the user pastes the
-// site's remember-me login, which RomM keeps and renews on each weekly sync.
+// ubisoft.com remember-me login, which RomM keeps and renews on each weekly sync.
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { StorefrontAccountSchema } from "@/__generated__";
@@ -16,7 +16,7 @@ import { errorMessage } from "@/utils/errorMessage";
 
 defineOptions({ inheritAttrs: false });
 
-const UBISOFT_ACCOUNT_URL = "https://connect.ubisoft.com/";
+const UBISOFT_ACCOUNT_URL = "https://www.ubisoft.com/ubisoft-connect";
 
 const { t } = useI18n();
 const auth = storeAuth();

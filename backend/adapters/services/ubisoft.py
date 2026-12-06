@@ -1,8 +1,8 @@
-"""Ubisoft Connect's game library, read the way the GOG Galaxy plugin reads it.
+"""Ubisoft Connect's game library, read the way the ubisoft.com site reads it.
 
-Ubisoft has no sign-in for other apps. The Ubisoft Connect site keeps a
+Ubisoft has no sign-in for other apps. The ubisoft.com site keeps a
 "remember me" ticket in the browser, which trades for a session ticket that
-the Ubisoft Connect GraphQL service accepts.
+the Ubisoft Connect GraphQL service accepts for the same site app.
 """
 
 import json
@@ -11,7 +11,9 @@ from typing import Any, Final, NamedTuple
 import aiohttp
 from aiohttp.client import ClientTimeout
 
-UBISOFT_APP_ID: Final = "b8fde481-327d-4031-85ce-7c10a202a700"
+# The ubisoft.com site's app: it issues the ticket the user pastes, and the
+# GraphQL gateway still serves it.
+UBISOFT_APP_ID: Final = "f35adcb5-1911-440c-b1c9-48fdc1701c68"
 UBISOFT_SESSIONS_URL: Final = "https://public-ubiservices.ubi.com/v3/profiles/sessions"
 UBISOFT_GRAPHQL_URL: Final = (
     "https://public-ubiservices.ubi.com/v1/profiles/me/uplay/graphql"
@@ -44,6 +46,24 @@ class UbisoftAPIError(Exception):
     """Ubisoft didn't answer, or answered something unreadable."""
 
 
+def _reason(data: Any, status: int) -> str:
+    """Ubisoft's own explanation in an error answer, or the HTTP status."""
+    if isinstance(data, dict):
+        errors = data.get("errors")
+        if isinstance(errors, list) and errors and isinstance(errors[0], dict):
+            return str(errors[0].get("message") or f"HTTP {status}")
+        if data.get("message"):
+            return str(data["message"])
+    return f"HTTP {status}"
+
+
+def _json(body: bytes) -> Any:
+    try:
+        return json.loads(body)
+    except ValueError:
+        return None
+
+
 class UbisoftGame(NamedTuple):
     game_id: str
     name: str
@@ -56,7 +76,7 @@ class UbisoftAccount(NamedTuple):
 
 def ubisoft_ticket_from(pasted: str) -> str:
     """The remember-me ticket in what the user pasted: the bare ticket, or the
-    PRODloginData or PRODrememberMe value from the site's local storage."""
+    PRODrememberMe value ubisoft.com keeps in local storage."""
     text = pasted.strip()
     try:
         data = json.loads(text)
@@ -89,17 +109,13 @@ class UbisoftService:
             headers={"authorization": f"rm_v1 t={remember_me}"},
         ) as res:
             status = res.status
-            body = await res.read()
+            data = _json(await res.read())
         if status in (400, 401, 403):
-            raise UbisoftAuthError(f"Ubisoft refused the saved login (HTTP {status})")
-        try:
-            data = json.loads(body)
-        except ValueError as exc:
-            raise UbisoftAPIError(
-                f"Ubisoft answered HTTP {status} with no JSON"
-            ) from exc
+            raise UbisoftAuthError(
+                f"Ubisoft refused the saved login: {_reason(data, status)}"
+            )
         if status != 200 or not isinstance(data, dict) or not data.get("ticket"):
-            raise UbisoftAPIError(f"Ubisoft answered HTTP {status} for the sign-in")
+            raise UbisoftAPIError(f"Ubisoft didn't sign in: {_reason(data, status)}")
         return data
 
     async def _owned(
@@ -114,17 +130,20 @@ class UbisoftService:
             },
         ) as res:
             status = res.status
-            body = await res.read()
-        if status in (401, 403):
-            raise UbisoftAuthError(f"Ubisoft refused the session (HTTP {status})")
-        try:
-            data = json.loads(body)
-        except ValueError as exc:
-            raise UbisoftAPIError(
-                f"Ubisoft answered HTTP {status} with no JSON"
-            ) from exc
+            data = _json(await res.read())
+        codes = [
+            error.get("extensions", {}).get("code")
+            for error in (data or {}).get("errors") or []
+            if isinstance(error, dict)
+        ]
+        if status == 401 or "INVALID_TICKET" in codes:
+            raise UbisoftAuthError(
+                f"Ubisoft refused the session: {_reason(data, status)}"
+            )
         if status != 200 or not isinstance(data, dict) or data.get("errors"):
-            raise UbisoftAPIError(f"Ubisoft answered HTTP {status} for the library")
+            raise UbisoftAPIError(
+                f"Ubisoft didn't list the library: {_reason(data, status)}"
+            )
         viewer = (data.get("data") or {}).get("viewer") or {}
         return (viewer.get("ownedGames") or {}).get("nodes") or []
 

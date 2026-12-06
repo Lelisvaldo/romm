@@ -1751,7 +1751,7 @@ async def link_ubisoft(
             embed=True,
             max_length=262144,
             description=(
-                "The PRODloginData value connect.ubisoft.com keeps in local storage, or its rememberMeTicket."
+                "The PRODrememberMe value ubisoft.com keeps in local storage, or its rememberMeTicket."
             ),
         ),
     ],

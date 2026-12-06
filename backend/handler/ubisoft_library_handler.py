@@ -64,7 +64,7 @@ async def link_ubisoft_account(user: User, pasted: str) -> StorefrontAccount:
     """Link from the Ubisoft Connect remember-me ticket the user pasted."""
     ticket = ubisoft_ticket_from(pasted)
     if not ticket:
-        raise UbisoftLibraryError("Paste PRODloginData from connect.ubisoft.com")
+        raise UbisoftLibraryError("Paste PRODrememberMe from ubisoft.com")
     try:
         account, _, renewed = await UbisoftService().get_library(ticket)
     except (UbisoftAuthError, UbisoftAPIError) as exc:

@@ -68,7 +68,7 @@ describe("UbisoftLibrarySection", () => {
     await wrapper.findAll("button")[0]!.trigger("click");
 
     expect(open).toHaveBeenCalledWith(
-      "https://connect.ubisoft.com/",
+      "https://www.ubisoft.com/ubisoft-connect",
       "_blank",
       "noopener",
     );
