@@ -9,9 +9,15 @@ const account = (last_synced_at: string | null) => ({
 });
 
 describe("dailyCronTime", () => {
-  it("reads the time of a once-a-day schedule", () => {
-    expect(dailyCronTime("30 4 * * *")).toBe("04:30");
-    expect(dailyCronTime("0 2 * * *")).toBe("02:00");
+  it("reads a once-a-day UTC schedule in local time", () => {
+    const local = (h: number, m: number) => {
+      const at = new Date(Date.UTC(2026, 11, 6, h, m));
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+    };
+    const day = new Date(Date.UTC(2026, 11, 6));
+    expect(dailyCronTime("30 4 * * *", day)).toBe(local(4, 30));
+    expect(dailyCronTime("0 5 * * *", day)).toBe(local(5, 0));
   });
 
   it("is null for any other schedule", () => {
