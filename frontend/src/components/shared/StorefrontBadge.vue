@@ -30,7 +30,11 @@ const logoOnly = computed(() => props.compact && logo.value !== null);
     :role="logoOnly ? 'img' : undefined"
     :aria-label="logoOnly ? name : undefined"
   >
-    <StorefrontLogo v-if="logo" :storefront="storefront" />
+    <StorefrontLogo
+      v-if="logo"
+      :storefront="storefront"
+      :size="logoOnly ? 18 : 14"
+    />
     <span v-if="!logoOnly">{{ name }}</span>
   </span>
 </template>
@@ -53,8 +57,13 @@ const logoOnly = computed(() => props.compact && logo.value !== null);
   backdrop-filter: blur(6px);
 }
 
+/* On the cover the logo stands alone; the shadow keeps it readable on light art. */
 .r-store-badge--logo-only {
-  padding: 2px 5px;
+  padding: 0;
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, black 80%, transparent));
 }
 
 .r-store-badge--steam {
