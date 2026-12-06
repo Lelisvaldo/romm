@@ -503,7 +503,6 @@ function onCardKeydown(e: KeyboardEvent) {
               v-if="actions?.canOpenInStore.value"
               :rom="rom"
               action="store"
-              variant="emphasized"
             />
             <GameActionBtn
               v-if="actions?.canPlayLocally.value"
