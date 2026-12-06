@@ -70,6 +70,7 @@ from handler.metadata import (
 )
 from handler.redis_handler import sync_cache
 from handler.scan.sources import MetadataSource
+from handler.storefront_rules import STOREFRONT_LIBRARY_PLATFORM, load_storefront_rules
 from logger.logger import log
 from utils import get_git_branch, get_version
 from utils.platforms import get_supported_platforms
@@ -122,6 +123,7 @@ async def heartbeat() -> HeartbeatResponse:
     libretro_enabled = meta_libretro_handler.is_enabled()
 
     version = get_version()
+    storefront_rules = load_storefront_rules()
     return {
         "SYSTEM": {
             "VERSION": version,
@@ -164,6 +166,11 @@ async def heartbeat() -> HeartbeatResponse:
             "STEAM_API_ENABLED": steam_enabled,
             "STEAM_LIBRARY_ENABLED": bool(STEAM_API_KEY),
             "LIBRETRO_API_ENABLED": libretro_enabled,
+        },
+        "STOREFRONTS": {
+            "VR_TAG": storefront_rules.tag_vr,
+            "VR_ONLY_TAG": storefront_rules.tag_vr_only,
+            "LIBRARY_PLATFORM_SLUG": STOREFRONT_LIBRARY_PLATFORM.value,
         },
         "FILESYSTEM": {
             "FS_PLATFORMS": await fs_platform_handler.get_platforms(),

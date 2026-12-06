@@ -10,6 +10,7 @@ import type { FrontendDict } from './FrontendDict';
 import type { MetadataSourcesDict } from './MetadataSourcesDict';
 import type { NotificationsDict } from './NotificationsDict';
 import type { OIDCDict } from './OIDCDict';
+import type { StorefrontsDict } from './StorefrontsDict';
 import type { SystemDict } from './SystemDict';
 import type { TasksDict } from './TasksDict';
 export type HeartbeatResponse = {
@@ -18,6 +19,7 @@ export type HeartbeatResponse = {
     FILESYSTEM: FilesystemDict;
     EMULATION: EmulationDict;
     FRONTEND: FrontendDict;
+    STOREFRONTS: StorefrontsDict;
     OIDC: OIDCDict;
     NOTIFICATIONS: NotificationsDict;
     DEVICE_INSTALL: DeviceInstallDict;

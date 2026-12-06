@@ -694,6 +694,37 @@ class StorefrontDlcSchema(BaseModel):
     store_url: str
 
 
+class StorefrontCopySchema(BaseModel):
+    """A copy of the game the user owns on a store, and how to open it there."""
+
+    storefront: str
+    app_id: int
+    playtime_minutes: int
+    last_played_at: UTCDatetime | None
+    launch_url: str
+    store_url: str
+
+
+def steam_store_url(app_id: int) -> str:
+    return f"https://store.steampowered.com/app/{app_id}"
+
+
+def storefront_copies(db_rom: Rom, user_id: int) -> list[StorefrontCopySchema]:
+    from handler.database import db_steam_library_handler
+
+    return [
+        StorefrontCopySchema(
+            storefront=RomStorefront.STEAM.value,
+            app_id=entry.steam_app_id,
+            playtime_minutes=entry.playtime_minutes,
+            last_played_at=entry.last_played_at,
+            launch_url=f"steam://rungameid/{entry.steam_app_id}",
+            store_url=steam_store_url(entry.steam_app_id),
+        )
+        for entry in db_steam_library_handler.get_rom_entries(user_id, db_rom.id)
+    ]
+
+
 def storefront_dlcs(db_rom: Rom) -> list[StorefrontDlcSchema]:
     from adapters.services.steam import STEAM_HEADER_IMAGE_URL
     from handler.database import db_storefront_apps_handler
@@ -707,7 +738,7 @@ def storefront_dlcs(db_rom: Rom) -> list[StorefrontDlcSchema]:
             name=app.name,
             storefront=storefront,
             cover_url=STEAM_HEADER_IMAGE_URL.format(app_id=app.app_id),
-            store_url=f"https://store.steampowered.com/app/{app.app_id}",
+            store_url=steam_store_url(app.app_id),
         )
         for app in db_storefront_apps_handler.get_dlcs(storefront, db_rom.steam_id)
     ]
@@ -725,6 +756,7 @@ class DetailedRomSchema(RomSchema):
     # What the caller can ask a `?format=` download of the rom's single file for.
     download_formats: list[str]
     storefront_dlcs: list[StorefrontDlcSchema]
+    storefront_copies: list[StorefrontCopySchema]
 
     @classmethod
     def from_orm_with_request(cls, db_rom: Rom, request: Request) -> DetailedRomSchema:
@@ -848,6 +880,7 @@ class DetailedRomSchema(RomSchema):
         ]
 
         db_rom.storefront_dlcs = storefront_dlcs(db_rom)  # type: ignore[attr-defined]
+        db_rom.storefront_copies = storefront_copies(db_rom, user_id)  # type: ignore[attr-defined]
 
         return cls.model_validate(db_rom)
 

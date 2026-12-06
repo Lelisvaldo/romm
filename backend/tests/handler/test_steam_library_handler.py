@@ -11,7 +11,7 @@ from tests.factories import STEAM_ID, make_platform, make_rom, steam_player_summ
 from adapters.services.steam import SteamAppLookup, SteamWebAPIError
 from adapters.services.steam_types import SteamOwnedGame, SteamPlayerAchievement
 from endpoints.responses.identity import UserSchema
-from endpoints.responses.rom import storefront_dlcs
+from endpoints.responses.rom import storefront_copies, storefront_dlcs
 from handler.database import (
     db_collection_handler,
     db_platform_handler,
@@ -977,3 +977,26 @@ async def test_a_dlc_shows_on_its_game_and_not_as_a_card(
     [dlc] = storefront_dlcs(rom)
     assert (dlc.app_id, dlc.name) == (19840, "Rainbow Six 3: Athena Sword")
     assert dlc.store_url == "https://store.steampowered.com/app/19840"
+
+
+async def test_a_game_page_lists_the_users_store_copy(
+    steam_api: MagicMock, steam_user: User, editor_user: User, win: Platform
+):
+    steam_api.get_owned_games.return_value = [
+        _game(546560, "Half-Life: Alyx", playtime=720, last_played=1_700_000_000)
+    ]
+    await sync_steam_library(steam_user)
+    [entry] = db_steam_library_handler.get_entries(steam_user.id)
+    rom = db_rom_handler.get_rom(entry.rom_id)
+    assert rom is not None
+
+    [copy] = storefront_copies(rom, steam_user.id)
+
+    assert (copy.storefront, copy.app_id, copy.playtime_minutes) == (
+        "steam",
+        546560,
+        720,
+    )
+    assert copy.launch_url == "steam://rungameid/546560"
+    assert copy.last_played_at is not None
+    assert storefront_copies(rom, editor_user.id) == []

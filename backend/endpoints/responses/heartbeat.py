@@ -50,6 +50,13 @@ class FrontendDict(TypedDict):
     YOUTUBE_BASE_URL: str
 
 
+class StorefrontsDict(TypedDict):
+    # The tags a store-only game's VR support gives it, as the rules file names them.
+    VR_TAG: str
+    VR_ONLY_TAG: str
+    LIBRARY_PLATFORM_SLUG: str
+
+
 class OIDCDict(TypedDict):
     ENABLED: bool
     AUTOLOGIN: bool
@@ -90,6 +97,7 @@ class HeartbeatResponse(TypedDict):
     FILESYSTEM: FilesystemDict
     EMULATION: EmulationDict
     FRONTEND: FrontendDict
+    STOREFRONTS: StorefrontsDict
     OIDC: OIDCDict
     NOTIFICATIONS: NotificationsDict
     DEVICE_INSTALL: DeviceInstallDict

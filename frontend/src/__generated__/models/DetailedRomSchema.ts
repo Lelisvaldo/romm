@@ -24,6 +24,7 @@ import type { SaveTargetLayout } from './SaveTargetLayout';
 import type { ScreenshotSchema } from './ScreenshotSchema';
 import type { SiblingRomSchema } from './SiblingRomSchema';
 import type { StateSchema } from './StateSchema';
+import type { StorefrontCopySchema } from './StorefrontCopySchema';
 import type { StorefrontDlcSchema } from './StorefrontDlcSchema';
 import type { UserCollectionSchema } from './UserCollectionSchema';
 import type { UserNoteSchema } from './UserNoteSchema';
@@ -130,5 +131,6 @@ export type DetailedRomSchema = {
     all_user_notes: Array<UserNoteSchema>;
     download_formats: Array<string>;
     storefront_dlcs: Array<StorefrontDlcSchema>;
+    storefront_copies: Array<StorefrontCopySchema>;
 };
 

@@ -58,6 +58,12 @@ def test_heartbeat(client):
     frontend = heartbeat["FRONTEND"]
     assert isinstance(frontend["DISABLE_USERPASS_LOGIN"], bool)
 
+    assert heartbeat["STOREFRONTS"] == {
+        "VR_TAG": "VR",
+        "VR_ONLY_TAG": "VR Only",
+        "LIBRARY_PLATFORM_SLUG": "win",
+    }
+
     assert "OIDC" in heartbeat
     oidc = heartbeat["OIDC"]
     assert isinstance(oidc["ENABLED"], bool)

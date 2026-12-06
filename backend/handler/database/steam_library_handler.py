@@ -201,6 +201,17 @@ class DBSteamLibraryHandler(DBBaseHandler):
         ).all()
 
     @begin_session
+    def get_rom_entries(
+        self, user_id: int, rom_id: int, session: Session = INJECTED_SESSION
+    ) -> Sequence[SteamLibraryEntry]:
+        return session.scalars(
+            select(SteamLibraryEntry).where(
+                SteamLibraryEntry.user_id == user_id,
+                SteamLibraryEntry.rom_id == rom_id,
+            )
+        ).all()
+
+    @begin_session
     def replace_entries(
         self,
         user_id: int,

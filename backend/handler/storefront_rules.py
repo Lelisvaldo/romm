@@ -12,8 +12,11 @@ from config.config_manager import ROMM_USER_CONFIG_PATH
 from logger.logger import log
 from models.rom import RomStorefront
 from models.storefront_app import StorefrontAppStatus, StorefrontAppVR
+from utils.platform_slugs import UniversalPlatformSlug as UPS
 
 STOREFRONT_RULES_FILE: Final = f"{ROMM_USER_CONFIG_PATH}/storefront_rules.yml"
+# Where every store's games without a file go.
+STOREFRONT_LIBRARY_PLATFORM: Final = UPS.WIN
 
 # Stable codes stored as an ignored or DLC app's reason.
 REASON_NOT_A_GAME: Final = "not_a_game"

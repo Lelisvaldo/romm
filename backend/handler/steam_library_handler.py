@@ -29,6 +29,7 @@ from handler.metadata.steam_handler import STEAM_PLATFORMS
 from handler.redis_handler import low_prio_queue, redis_lock
 from handler.scan_handler import build_physical_fs_path, scan_platform
 from handler.storefront_rules import (
+    STOREFRONT_LIBRARY_PLATFORM,
     AppVerdict,
     StoreAppFacts,
     StorefrontRules,
@@ -45,11 +46,10 @@ from models.user import User
 from tasks.registry import SYNC_STEAM_LIBRARIES_SPEC
 from utils import int_or_none
 from utils.filesystem import sanitize_filename
-from utils.platform_slugs import UniversalPlatformSlug as UPS
 
 # Store-only games sit in a folder no scan lists, like physical games do.
 STEAM_FS_SUBDIR: Final = ".steam"
-STEAM_LIBRARY_PLATFORM: Final = UPS.WIN
+STEAM_LIBRARY_PLATFORM: Final = STOREFRONT_LIBRARY_PLATFORM
 # Long enough for another sync to finish creating the platform, metadata lookup included.
 STEAM_LIBRARY_PLATFORM_LOCK_TIMEOUT_SECONDS: Final = 300
 
