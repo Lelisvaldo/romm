@@ -23,6 +23,8 @@ vi.mock("@/composables/useGameActions", () => ({
     streamActionLabel: { value: "rom.stream" },
     isFavorited: { value: false },
     currentStatusKey: { value: null },
+    activeStore: { value: "steam" },
+    openInStore: vi.fn(),
   }),
 }));
 
@@ -111,5 +113,15 @@ describe("GameActionBtn: launch links", () => {
 
     expect(wrapper.find("button.r-game-btn").exists()).toBe(true);
     expect(wrapper.find("a").exists()).toBe(false);
+  });
+});
+
+describe("GameActionBtn: store", () => {
+  it("shows the download icon for a game that only lives in a store", () => {
+    const wrapper = mountBtn({ action: "store" });
+
+    expect(wrapper.findComponent({ name: "RIcon" }).props("icon")).toBe(
+      "mdi-progress-download",
+    );
   });
 });

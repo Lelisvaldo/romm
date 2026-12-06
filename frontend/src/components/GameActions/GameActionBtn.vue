@@ -50,7 +50,7 @@ import { RDivider, RIcon, RMenu, RMenuItem, RTooltip } from "@/lib";
 import type { SimpleRom } from "@/stores/roms";
 import { romStatusMap } from "@/utils";
 import { opensInNewContext } from "@/utils/mouseGestures";
-import { storefrontIcon, storefrontName } from "@/utils/storefront";
+import { storefrontName } from "@/utils/storefront";
 import {
   ENUM_KEYS,
   FLAG_KEYS,
@@ -227,7 +227,8 @@ const preset = computed<Preset>(() => {
   }
   if (props.action === "store") {
     return {
-      icon: storefrontIcon(actions.activeStore.value),
+      // The store's launcher installs the game, or starts it when installed.
+      icon: "mdi-progress-download",
       label: t("rom.open-in-store", {
         store: storefrontName(actions.activeStore.value ?? ""),
       }),
