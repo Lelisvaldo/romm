@@ -2,7 +2,11 @@ import type { StorefrontCopySchema, StorefrontsDict } from "@/__generated__";
 
 export type VrLevel = "only" | "optional";
 
-const STOREFRONT_NAMES: Record<string, string> = { steam: "Steam", gog: "GOG" };
+const STOREFRONT_NAMES: Record<string, string> = {
+  steam: "Steam",
+  gog: "GOG",
+  epic: "Epic",
+};
 
 /** The store's display name, its slug when it isn't a known one. */
 /** The icon for a store's launcher; MDI has a Steam mark but none for GOG. */
@@ -25,8 +29,9 @@ export function romVrLevel(
   return null;
 }
 
-// The "(steam-<appid>)" or "(gog-<id>)" tag a store-only game's folder name carries.
-const STORE_ID_TAG = /^(steam|gog)-\d+$/;
+// The "(steam-<appid>)", "(gog-<id>)" or "(epic-<appName>)" tag a store-only
+// game's folder name carries.
+const STORE_ID_TAG = /^(?:(?:steam|gog)-\d+|epic-[A-Za-z0-9]+)$/;
 
 /** The tags worth showing as chips: not the store id, nor the VR labels the
  *  origin line already shows as a badge. */

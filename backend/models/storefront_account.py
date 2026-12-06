@@ -56,6 +56,8 @@ class StorefrontLibraryEntry(BaseModel):
     app_id: Mapped[int] = mapped_column(BigInteger())
     # The store page's path segment, as the store names it.
     slug: Mapped[str | None] = mapped_column(String(length=255), default=None)
+    # The store's own text id for launching, where app_id only stands in for it.
+    launch_ref: Mapped[str | None] = mapped_column(String(length=255), default=None)
     playtime_minutes: Mapped[int] = mapped_column(Integer(), default=0)
     last_played_at: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), default=None

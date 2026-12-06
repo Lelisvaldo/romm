@@ -10,6 +10,7 @@ from fastapi import Path as PathVar
 from fastapi import Query, Request, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
+from adapters.services.epic import EPIC_LOGIN_URL
 from adapters.services.gog import gog_login_url
 from adapters.services.steam import SteamOpenIDService
 from config import STEAM_API_KEY
@@ -45,6 +46,12 @@ from handler.database import (
     db_user_handler,
 )
 from handler.device_install import device_install_handler
+from handler.epic_library_handler import (
+    EPIC,
+    EpicLibraryError,
+    link_epic_account,
+    unlink_epic_account,
+)
 from handler.filesystem import fs_asset_handler
 from handler.filesystem.assets_handler import (
     build_asset_file_response,
@@ -73,6 +80,8 @@ from models.audit_event import AuditAction
 from models.notification import NotificationKind, NotificationLevel
 from models.user import TEXT_FIELD_LENGTH, Role, User
 from tasks.registry import (
+    SYNC_EPIC_LIBRARIES_SPEC,
+    SYNC_EPIC_LIBRARIES_TASK,
     SYNC_GOG_LIBRARIES_SPEC,
     SYNC_GOG_LIBRARIES_TASK,
     SYNC_STEAM_LIBRARIES_SPEC,
@@ -1010,16 +1019,22 @@ async def sync_steam_account(
     )
 
 
-def _gog_account_schema(user_id: int) -> StorefrontAccountSchema | None:
-    account = db_storefront_library_handler.get_account(user_id, GOG)
+def _store_account_schema(
+    user_id: int, storefront: str
+) -> StorefrontAccountSchema | None:
+    account = db_storefront_library_handler.get_account(user_id, storefront)
     if account is None:
         return None
     return StorefrontAccountSchema(
-        storefront=GOG,
+        storefront=storefront,
         username=account.username,
-        owned=len(db_storefront_library_handler.get_owned_app_ids(user_id, GOG)),
+        owned=len(db_storefront_library_handler.get_owned_app_ids(user_id, storefront)),
         last_synced_at=account.last_synced_at,
     )
+
+
+def _gog_account_schema(user_id: int) -> StorefrontAccountSchema | None:
+    return _store_account_schema(user_id, GOG)
 
 
 @protected_route(
@@ -1063,7 +1078,11 @@ def get_storefront_accounts(
 ) -> list[StorefrontAccountSchema]:
     """Every store account the user linked, with its game count and last sync."""
     user = _get_manageable_user(request, id)
-    accounts = [_steam_account_schema(user), _gog_account_schema(user.id)]
+    accounts = [
+        _steam_account_schema(user),
+        _gog_account_schema(user.id),
+        _store_account_schema(user.id, EPIC),
+    ]
     return [account for account in accounts if account is not None]
 
 
@@ -1168,4 +1187,124 @@ async def sync_gog(
     )
     return build_task_execution_response(
         job, SYNC_GOG_LIBRARIES_TASK, job.meta["task_name"]
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/epic",
+    [Scope.ME_READ],
+    summary="Get the linked Epic Games account",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_epic_account(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontAccountSchema | None:
+    """The user's linked Epic account and how many games it owned at its last sync."""
+    user = _get_manageable_user(request, id)
+    return _store_account_schema(user.id, EPIC)
+
+
+@protected_route(
+    router.get,
+    "/{id}/epic/login",
+    [Scope.ME_WRITE],
+    summary="Start an Epic Games sign-in",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def start_epic_login(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontLoginSchema:
+    """Where the user signs in to Epic; it ends on a page whose text is pasted back."""
+    _get_manageable_user(request, id)
+    return StorefrontLoginSchema(url=EPIC_LOGIN_URL)
+
+
+@protected_route(
+    router.post,
+    "/{id}/epic",
+    [Scope.ME_WRITE],
+    summary="Link an Epic Games account",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+    },
+)
+async def link_epic(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+    code: Annotated[
+        str,
+        Body(
+            embed=True,
+            max_length=4096,
+            description="The text Epic's sign-in ended on, or its authorization code.",
+        ),
+    ],
+) -> StorefrontAccountSchema:
+    """Finish an Epic sign-in with the code it ended on."""
+    user = _get_manageable_user(request, id)
+    try:
+        await link_epic_account(user, code)
+    except EpicLibraryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    schema = _store_account_schema(user.id, EPIC)
+    assert schema is not None
+    return schema
+
+
+@protected_route(
+    router.delete,
+    "/{id}/epic",
+    [Scope.ME_WRITE],
+    summary="Unlink an Epic Games account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def unlink_epic(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> None:
+    """Unlink a user's Epic account and forget which games it owns."""
+    user = _get_manageable_user(request, id)
+    unlink_epic_account(user)
+
+
+@protected_route(
+    router.post,
+    "/{id}/epic/sync",
+    [Scope.ME_WRITE],
+    summary="Sync an Epic Games library",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {},
+    },
+)
+async def sync_epic(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> TaskExecutionResponse:
+    """Queue an import of the games a user's linked Epic account owns."""
+    user = _get_manageable_user(request, id)
+    if db_storefront_library_handler.get_account(user.id, EPIC) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link an Epic Games account first",
+        )
+    assert_task_worker(QUEUES_BY_NAME[SYNC_EPIC_LIBRARIES_SPEC.queue_name], "the sync")
+    job = enqueue_task(
+        SYNC_EPIC_LIBRARIES_TASK,
+        task_kwargs={"user_id": user.id},
+        run_by_user_id=request.user.id,
+    )
+    return build_task_execution_response(
+        job, SYNC_EPIC_LIBRARIES_TASK, job.meta["task_name"]
     )

@@ -18,6 +18,7 @@
 //   ?filterPhysical=true|false
 //   ?filterOwnedOnSteam=true|false
 //   ?filterOwnedOnGog=true|false
+//   ?filterOwnedOnEpic=true|false
 //   ?filterStoreOnly=true|false
 //   ?filterStorePlayed=true|false
 //   ?filterVerified=true|false
@@ -119,6 +120,7 @@ export function useGalleryFilterUrl() {
     filterPhysical,
     filterOwnedOnSteam,
     filterOwnedOnGog,
+    filterOwnedOnEpic,
     filterStoreOnly,
     filterStorePlayed,
     filterVerified,
@@ -174,6 +176,7 @@ export function useGalleryFilterUrl() {
       filterPhysical: qBool(q.filterPhysical),
       filterOwnedOnSteam: qBool(q.filterOwnedOnSteam),
       filterOwnedOnGog: qBool(q.filterOwnedOnGog),
+      filterOwnedOnEpic: qBool(q.filterOwnedOnEpic),
       filterStoreOnly: qBool(q.filterStoreOnly),
       filterStorePlayed: qBool(q.filterStorePlayed),
       filterVerified: qBool(q.filterVerified),
@@ -231,6 +234,8 @@ export function useGalleryFilterUrl() {
       filterOwnedOnSteam.value = url.filterOwnedOnSteam;
     if (url.filterOwnedOnGog !== filterOwnedOnGog.value)
       filterOwnedOnGog.value = url.filterOwnedOnGog;
+    if (url.filterOwnedOnEpic !== filterOwnedOnEpic.value)
+      filterOwnedOnEpic.value = url.filterOwnedOnEpic;
     if (url.filterStoreOnly !== filterStoreOnly.value)
       filterStoreOnly.value = url.filterStoreOnly;
     if (url.filterStorePlayed !== filterStorePlayed.value)
@@ -389,6 +394,7 @@ export function useGalleryFilterUrl() {
     setBool("filterPhysical", filterPhysical.value);
     setBool("filterOwnedOnSteam", filterOwnedOnSteam.value);
     setBool("filterOwnedOnGog", filterOwnedOnGog.value);
+    setBool("filterOwnedOnEpic", filterOwnedOnEpic.value);
     setBool("filterStoreOnly", filterStoreOnly.value);
     setBool("filterStorePlayed", filterStorePlayed.value);
     setBool("filterVerified", filterVerified.value);
@@ -507,6 +513,7 @@ export function useGalleryFilterUrl() {
       filterPhysical,
       filterOwnedOnSteam,
       filterOwnedOnGog,
+      filterOwnedOnEpic,
       filterStoreOnly,
       filterStorePlayed,
       filterVerified,

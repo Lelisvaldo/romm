@@ -233,6 +233,19 @@ SYNC_GOG_LIBRARIES_SPEC: Final = TaskSpec(
     cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
 )
 
+# Also queued for a single user when they sync their linked Epic account.
+SYNC_EPIC_LIBRARIES_TASK: Final = "sync_epic_libraries"
+SYNC_EPIC_LIBRARIES_SPEC: Final = TaskSpec(
+    implementation="tasks.scheduled.sync_epic_libraries.sync_epic_libraries_task",
+    title="Epic library sync",
+    description="Imports the games each linked Epic Games account owns",
+    task_type=TaskType.UPDATE,
+    # A first sync reads Epic's catalog for every owned item.
+    timeout=max(TASK_TIMEOUT, 30 * 60),
+    enabled=ENABLE_SCHEDULED_STEAM_LIBRARY_SYNC,
+    cron_string=SCHEDULED_STEAM_LIBRARY_SYNC_CRON,
+)
+
 SYNC_PUSH_PULL_SPEC: Final = TaskSpec(
     implementation="tasks.sync_push_pull_task.sync_push_pull_task",
     title="Push-Pull Sync",
@@ -331,6 +344,7 @@ SCHEDULED_TASKS: Final[dict[str, TaskSpec]] = {
     "sync_retroachievements_progress": SYNC_RETROACHIEVEMENTS_PROGRESS_SPEC,
     SYNC_STEAM_LIBRARIES_TASK: SYNC_STEAM_LIBRARIES_SPEC,
     SYNC_GOG_LIBRARIES_TASK: SYNC_GOG_LIBRARIES_SPEC,
+    SYNC_EPIC_LIBRARIES_TASK: SYNC_EPIC_LIBRARIES_SPEC,
     "sync_push_pull": SYNC_PUSH_PULL_SPEC,
 }
 

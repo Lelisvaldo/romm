@@ -9,11 +9,11 @@ from handler.database import db_rom_handler, db_storefront_library_handler
 from handler.gog_library_handler import (
     GOG,
     GogLibraryError,
-    game_name_key,
     link_gog_account,
     sync_gog_library,
     unlink_gog_account,
 )
+from handler.store_library import game_name_key
 from models.platform import Platform
 from models.rom import RomStorefront
 from models.user import User

@@ -423,6 +423,7 @@ export default defineStore("v2GalleryRoms", {
         filterPhysical: galleryFilter.filterPhysical,
         filterOwnedOnSteam: galleryFilter.filterOwnedOnSteam,
         filterOwnedOnGog: galleryFilter.filterOwnedOnGog,
+        filterOwnedOnEpic: galleryFilter.filterOwnedOnEpic,
         filterStoreOnly: galleryFilter.filterStoreOnly,
         filterStorePlayed: galleryFilter.filterStorePlayed,
         filterVerified: galleryFilter.filterVerified,

@@ -41,4 +41,8 @@ const name = computed(() => storefrontName(props.storefront));
 .r-store-badge--gog {
   border-color: var(--r-color-provider-gog);
 }
+
+.r-store-badge--epic {
+  border-color: var(--r-color-provider-epic);
+}
 </style>

@@ -246,6 +246,8 @@ class DBStorefrontLibraryHandler(DBBaseHandler):
             # A sync only reads the catalog for new games, so it has no slug for the rest.
             if entry.slug is not None and current.slug != entry.slug:
                 current.slug = entry.slug
+            if entry.launch_ref is not None and current.launch_ref != entry.launch_ref:
+                current.launch_ref = entry.launch_ref
             if current.playtime_minutes != entry.playtime_minutes:
                 current.playtime_minutes = entry.playtime_minutes
             if _as_utc(current.last_played_at) != _as_utc(entry.last_played_at):

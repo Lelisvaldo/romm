@@ -155,6 +155,26 @@ async function syncGogLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/gog/sync`);
 }
 
+async function fetchEpicAccount({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema | null>(`/users/${id}/epic`);
+}
+
+async function startEpicLogin({ id }: { id: number }) {
+  return api.get<StorefrontLoginSchema>(`/users/${id}/epic/login`);
+}
+
+async function linkEpicAccount({ id, code }: { id: number; code: string }) {
+  return api.post<StorefrontAccountSchema>(`/users/${id}/epic`, { code });
+}
+
+async function unlinkEpicAccount({ id }: { id: number }) {
+  return api.delete(`/users/${id}/epic`);
+}
+
+async function syncEpicLibrary({ id }: { id: number }) {
+  return api.post<TaskExecutionResponse>(`/users/${id}/epic/sync`);
+}
+
 async function fetchSteamLibrary({ id }: { id: number }) {
   return api.get<number[]>(`/users/${id}/steam/library`);
 }
@@ -179,4 +199,9 @@ export default {
   linkGogAccount,
   unlinkGogAccount,
   syncGogLibrary,
+  fetchEpicAccount,
+  startEpicLogin,
+  linkEpicAccount,
+  unlinkEpicAccount,
+  syncEpicLibrary,
 };

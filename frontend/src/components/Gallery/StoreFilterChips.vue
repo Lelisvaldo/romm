@@ -14,6 +14,7 @@ const { t } = useI18n();
 const {
   filterOwnedOnSteam,
   filterOwnedOnGog,
+  filterOwnedOnEpic,
   filterStoreOnly,
   filterStorePlayed,
 } = storeToRefs(storeGalleryFilter());
@@ -28,6 +29,7 @@ interface Chip {
 const OWNED_FILTERS: Record<string, Ref<boolean | null>> = {
   steam: filterOwnedOnSteam,
   gog: filterOwnedOnGog,
+  epic: filterOwnedOnEpic,
 };
 
 const chips = computed<Chip[]>(() => [

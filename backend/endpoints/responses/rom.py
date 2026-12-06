@@ -4,6 +4,7 @@ import re
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Any, Final, NotRequired, TypedDict, get_type_hints
+from urllib.parse import quote
 
 from fastapi import Request
 from pydantic import (
@@ -619,19 +620,34 @@ def steam_copy(entry: SteamLibraryEntry) -> StorefrontCopySchema:
 
 
 def store_copy(entry: StorefrontLibraryEntry) -> StorefrontCopySchema:
+    from adapters.services.epic import EPIC_LAUNCH_URL, EPIC_STORE_URL
     from adapters.services.gog import GOG_LAUNCH_URL, GOG_STORE_URL
 
+    if entry.storefront == RomStorefront.EPIC.value:
+        launch_url = (
+            EPIC_LAUNCH_URL.format(ref=quote(entry.launch_ref, safe=""))
+            if entry.launch_ref
+            else ""
+        )
+        store_url = (
+            EPIC_STORE_URL.format(slug=entry.slug)
+            if entry.slug
+            else "https://store.epicgames.com/"
+        )
+    else:
+        launch_url = GOG_LAUNCH_URL.format(id=entry.app_id)
+        store_url = (
+            GOG_STORE_URL.format(slug=entry.slug)
+            if entry.slug
+            else "https://www.gog.com/account"
+        )
     return StorefrontCopySchema(
         storefront=entry.storefront,
         app_id=entry.app_id,
         playtime_minutes=entry.playtime_minutes,
         last_played_at=entry.last_played_at,
-        launch_url=GOG_LAUNCH_URL.format(id=entry.app_id),
-        store_url=(
-            GOG_STORE_URL.format(slug=entry.slug)
-            if entry.slug
-            else "https://www.gog.com/account"
-        ),
+        launch_url=launch_url,
+        store_url=store_url,
     )
 
 

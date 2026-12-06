@@ -242,6 +242,7 @@ if TYPE_CHECKING:
 class RomStorefront(enum.StrEnum):
     STEAM = "steam"
     GOG = "gog"
+    EPIC = "epic"
 
 
 class RomFileCategory(enum.StrEnum):

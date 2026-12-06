@@ -1399,17 +1399,17 @@ class DBRomsHandler(DBBaseHandler):
             predicate = not_(predicate)
         return query.filter(predicate)
 
-    def _filter_by_owned_on_gog[S: Select[*tuple[Any, ...]]](
-        self, query: S, value: bool, user_id: int | None = None
+    def _filter_by_owned_in_store[S: Select[*tuple[Any, ...]]](
+        self, query: S, value: bool, storefront: str, user_id: int | None = None
     ) -> S:
-        """Filter based on whether the current user's GOG account owns the rom."""
+        """Filter based on whether the current user's account on `storefront` owns the rom."""
         if not user_id:
             return query
         predicate: ColumnElement[bool] = (
             select(StorefrontLibraryEntry.id)
             .where(
                 StorefrontLibraryEntry.user_id == user_id,
-                StorefrontLibraryEntry.storefront == RomStorefront.GOG.value,
+                StorefrontLibraryEntry.storefront == storefront,
                 StorefrontLibraryEntry.rom_id == Rom.id,
             )
             .exists()
@@ -1685,8 +1685,13 @@ class DBRomsHandler(DBBaseHandler):
             )
 
         if filters.owned_on_gog is not None:
-            query = self._filter_by_owned_on_gog(
-                query, value=filters.owned_on_gog, user_id=user_id
+            query = self._filter_by_owned_in_store(
+                query, filters.owned_on_gog, RomStorefront.GOG.value, user_id
+            )
+
+        if filters.owned_on_epic is not None:
+            query = self._filter_by_owned_in_store(
+                query, filters.owned_on_epic, RomStorefront.EPIC.value, user_id
             )
 
         if filters.store_played is not None:

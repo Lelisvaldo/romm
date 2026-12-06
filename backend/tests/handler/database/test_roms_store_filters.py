@@ -1,4 +1,4 @@
-"""The `owned_on_gog` and `store_played` filters over each user's store copies."""
+"""The `owned_on_*` and `store_played` filters over each user's store copies."""
 
 from typing import Any
 
@@ -23,10 +23,10 @@ def _rom_ids(user: User, **filters: Any) -> set[int]:
     }
 
 
-def _own_on_gog(user: User, *games: tuple[Rom, int]) -> None:
+def _own_on_gog(user: User, *games: tuple[Rom, int], store: str = "gog") -> None:
     db_storefront_library_handler.replace_entries(
         user.id,
-        "gog",
+        store,
         [
             StorefrontLibraryEntry(rom_id=rom.id, app_id=rom.id, playtime_minutes=time)
             for rom, time in games
@@ -44,6 +44,16 @@ def test_matches_the_users_gog_games(
     assert _rom_ids(admin_user, owned_on_gog=True) == {owned.id}
     assert other.id in _rom_ids(admin_user, owned_on_gog=False)
     assert _rom_ids(editor_user, owned_on_gog=True) == set()
+
+
+def test_epic_and_gog_filters_keep_apart(win: Platform, admin_user: User):
+    on_epic = make_rom(win, "Control")
+    on_gog = make_rom(win, "SWAT 4")
+    _own_on_gog(admin_user, (on_epic, 0), store="epic")
+    _own_on_gog(admin_user, (on_gog, 0))
+
+    assert _rom_ids(admin_user, owned_on_epic=True) == {on_epic.id}
+    assert _rom_ids(admin_user, owned_on_gog=True) == {on_gog.id}
 
 
 def test_store_played_reads_every_store(win: Platform, admin_user: User):

@@ -184,6 +184,10 @@ class RomFilterParams(BaseModel):
         bool | None,
         Field(description="Whether the current user owns the rom on GOG."),
     ] = None
+    owned_on_epic: Annotated[
+        bool | None,
+        Field(description="Whether the current user owns the rom on Epic Games."),
+    ] = None
     store_played: Annotated[
         bool | None,
         Field(description="Whether the current user played any store copy of the rom."),

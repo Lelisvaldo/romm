@@ -52,6 +52,7 @@ const buildDefaultFilterState = () => ({
   filterPhysical: null as boolean | null, // null = all, true = physical, false = has a file
   filterOwnedOnSteam: null as boolean | null, // null = all, true = owned, false = not owned
   filterOwnedOnGog: null as boolean | null, // null = all, true = owned on GOG, false = not
+  filterOwnedOnEpic: null as boolean | null, // null = all, true = owned on Epic, false = not
   filterStoreOnly: null as boolean | null, // null = all, true = store-only, false = has a file
   filterStorePlayed: null as boolean | null, // null = all, true = played in a store, false = never
   filterVerified: null as boolean | null, // null = all, true = verified, false = not verified
@@ -467,6 +468,7 @@ export default defineStore("galleryFilter", {
         this.filterPhysical !== null ||
         this.filterOwnedOnSteam !== null ||
         this.filterOwnedOnGog !== null ||
+        this.filterOwnedOnEpic !== null ||
         this.filterStoreOnly !== null ||
         this.filterStorePlayed !== null ||
         this.filterVerified !== null ||
@@ -522,6 +524,7 @@ export default defineStore("galleryFilter", {
       this.filterPhysical = null;
       this.filterOwnedOnSteam = null;
       this.filterOwnedOnGog = null;
+      this.filterOwnedOnEpic = null;
       this.filterStoreOnly = null;
       this.filterStorePlayed = null;
       this.filterVerified = null;
