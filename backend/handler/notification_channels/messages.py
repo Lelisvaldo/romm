@@ -23,7 +23,12 @@ class OutboundMessage:
         return "\n\n".join(part for part in (self.body, self.url) if part) or self.title
 
 
-_STOREFRONT_NAMES = {"gog": "GOG", "epic": "Epic", "xbox": "Xbox"}
+_STOREFRONT_NAMES = {
+    "gog": "GOG",
+    "epic": "Epic",
+    "xbox": "Xbox",
+    "battlenet": "Battle.net",
+}
 
 
 def _text(value: Any) -> str | None:

@@ -124,6 +124,7 @@ export const colorProvider = {
   gog: "#A855F7",
   epic: "#94A3B8",
   xbox: "#22C55E",
+  battlenet: "#148EFF",
 } as const;
 
 // Dark (default) palette: the mockup is dark-only, so light uses an

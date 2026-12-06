@@ -96,4 +96,8 @@ svg.r-store-badge__logo {
 .r-store-badge--xbox {
   border-color: var(--r-color-provider-xbox);
 }
+
+.r-store-badge--battlenet {
+  border-color: var(--r-color-provider-battlenet);
+}
 </style>

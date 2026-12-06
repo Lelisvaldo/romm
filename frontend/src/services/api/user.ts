@@ -191,6 +191,30 @@ async function unlinkXboxAccount({ id }: { id: number }) {
   return api.delete(`/users/${id}/xbox`);
 }
 
+async function fetchBattlenetAccount({ id }: { id: number }) {
+  return api.get<StorefrontAccountSchema | null>(`/users/${id}/battlenet`);
+}
+
+async function linkBattlenetAccount({
+  id,
+  pasted,
+}: {
+  id: number;
+  pasted: string;
+}) {
+  return api.post<StorefrontAccountSchema>(`/users/${id}/battlenet`, {
+    pasted,
+  });
+}
+
+async function unlinkBattlenetAccount({ id }: { id: number }) {
+  return api.delete(`/users/${id}/battlenet`);
+}
+
+async function syncBattlenetLibrary({ id }: { id: number }) {
+  return api.post<TaskExecutionResponse>(`/users/${id}/battlenet/sync`);
+}
+
 async function syncXboxLibrary({ id }: { id: number }) {
   return api.post<TaskExecutionResponse>(`/users/${id}/xbox/sync`);
 }
@@ -229,4 +253,8 @@ export default {
   linkXboxAccount,
   unlinkXboxAccount,
   syncXboxLibrary,
+  fetchBattlenetAccount,
+  linkBattlenetAccount,
+  unlinkBattlenetAccount,
+  syncBattlenetLibrary,
 };

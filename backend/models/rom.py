@@ -244,6 +244,7 @@ class RomStorefront(enum.StrEnum):
     GOG = "gog"
     EPIC = "epic"
     XBOX = "xbox"
+    BATTLENET = "battlenet"
 
 
 class RomFileCategory(enum.StrEnum):

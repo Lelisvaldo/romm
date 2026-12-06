@@ -1699,6 +1699,14 @@ class DBRomsHandler(DBBaseHandler):
                 query, filters.owned_on_xbox, RomStorefront.XBOX.value, user_id
             )
 
+        if filters.owned_on_battlenet is not None:
+            query = self._filter_by_owned_in_store(
+                query,
+                filters.owned_on_battlenet,
+                RomStorefront.BATTLENET.value,
+                user_id,
+            )
+
         if filters.store_played is not None:
             query = self._filter_by_store_played(
                 query, value=filters.store_played, user_id=user_id

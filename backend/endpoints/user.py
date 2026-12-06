@@ -39,6 +39,12 @@ from handler.audit_handler import (
 from handler.auth.base_handler import auth_handler
 from handler.auth.constants import Scope
 from handler.auth.dependencies import assert_admin_for_admin
+from handler.battlenet_library_handler import (
+    BATTLENET,
+    BattlenetLibraryError,
+    link_battlenet_account,
+    unlink_battlenet_account,
+)
 from handler.database import (
     db_client_token_handler,
     db_device_handler,
@@ -87,6 +93,8 @@ from models.audit_event import AuditAction
 from models.notification import NotificationKind, NotificationLevel
 from models.user import TEXT_FIELD_LENGTH, Role, User
 from tasks.registry import (
+    SYNC_BATTLENET_LIBRARIES_SPEC,
+    SYNC_BATTLENET_LIBRARIES_TASK,
     SYNC_EPIC_LIBRARIES_SPEC,
     SYNC_EPIC_LIBRARIES_TASK,
     SYNC_GOG_LIBRARIES_SPEC,
@@ -1104,6 +1112,7 @@ def get_storefront_accounts(
         _gog_account_schema(user.id),
         _store_account_schema(user.id, EPIC),
         _store_account_schema(user.id, XBOX),
+        _store_account_schema(user.id, BATTLENET),
     ]
     return [account for account in accounts if account is not None]
 
@@ -1458,4 +1467,119 @@ async def sync_xbox(
     )
     return build_task_execution_response(
         job, SYNC_XBOX_LIBRARIES_TASK, job.meta["task_name"]
+    )
+
+
+@protected_route(
+    router.get,
+    "/{id}/battlenet",
+    [Scope.ME_READ],
+    summary="Get the linked Battle.net account",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_battlenet_account(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> StorefrontAccountSchema | None:
+    """The user's linked Battle.net account and its games at the last sync."""
+    user = _get_manageable_user(request, id)
+    return _store_account_schema(user.id, BATTLENET)
+
+
+@protected_route(
+    router.post,
+    "/{id}/battlenet",
+    [Scope.ME_WRITE],
+    summary="Link a Battle.net account",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+    },
+)
+async def link_battlenet(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+    pasted: Annotated[
+        str,
+        Body(
+            embed=True,
+            max_length=262144,
+            description=(
+                "The BA-tassadar login cookie, or the game list "
+                "account.battle.net/api/games-and-subs shows."
+            ),
+        ),
+    ],
+) -> StorefrontAccountSchema:
+    """Link Battle.net from a login cookie RomM keeps, or a game list it imports once."""
+    user = _get_manageable_user(request, id)
+    try:
+        await link_battlenet_account(user, pasted)
+    except BattlenetLibraryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    _queue_first_sync(
+        SYNC_BATTLENET_LIBRARIES_TASK,
+        SYNC_BATTLENET_LIBRARIES_SPEC,
+        user,
+        request.user.id,
+    )
+    schema = _store_account_schema(user.id, BATTLENET)
+    assert schema is not None
+    return schema
+
+
+@protected_route(
+    router.delete,
+    "/{id}/battlenet",
+    [Scope.ME_WRITE],
+    summary="Unlink a Battle.net account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def unlink_battlenet(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> None:
+    """Unlink a user's Battle.net account and forget which games it owns."""
+    user = _get_manageable_user(request, id)
+    unlink_battlenet_account(user)
+
+
+@protected_route(
+    router.post,
+    "/{id}/battlenet/sync",
+    [Scope.ME_WRITE],
+    summary="Sync a Battle.net library",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_400_BAD_REQUEST: {},
+        status.HTTP_403_FORBIDDEN: {},
+        status.HTTP_404_NOT_FOUND: {},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {},
+    },
+)
+async def sync_battlenet(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> TaskExecutionResponse:
+    """Queue an import of the games a user's linked Battle.net account owns."""
+    user = _get_manageable_user(request, id)
+    if db_storefront_library_handler.get_account(user.id, BATTLENET) is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link a Battle.net account first",
+        )
+    assert_task_worker(
+        QUEUES_BY_NAME[SYNC_BATTLENET_LIBRARIES_SPEC.queue_name], "the sync"
+    )
+    job = enqueue_task(
+        SYNC_BATTLENET_LIBRARIES_TASK,
+        task_kwargs={"user_id": user.id},
+        run_by_user_id=request.user.id,
+    )
+    return build_task_execution_response(
+        job, SYNC_BATTLENET_LIBRARIES_TASK, job.meta["task_name"]
     )

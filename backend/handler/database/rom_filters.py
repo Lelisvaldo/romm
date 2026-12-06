@@ -192,6 +192,10 @@ class RomFilterParams(BaseModel):
         bool | None,
         Field(description="Whether the current user played the rom on Xbox for PC."),
     ] = None
+    owned_on_battlenet: Annotated[
+        bool | None,
+        Field(description="Whether the current user owns the rom on Battle.net."),
+    ] = None
     store_played: Annotated[
         bool | None,
         Field(description="Whether the current user played any store copy of the rom."),

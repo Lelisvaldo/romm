@@ -20,6 +20,7 @@
 //   ?filterOwnedOnGog=true|false
 //   ?filterOwnedOnEpic=true|false
 //   ?filterOwnedOnXbox=true|false
+//   ?filterOwnedOnBattlenet=true|false
 //   ?filterStoreOnly=true|false
 //   ?filterStorePlayed=true|false
 //   ?filterVerified=true|false
@@ -123,6 +124,7 @@ export function useGalleryFilterUrl() {
     filterOwnedOnGog,
     filterOwnedOnEpic,
     filterOwnedOnXbox,
+    filterOwnedOnBattlenet,
     filterStoreOnly,
     filterStorePlayed,
     filterVerified,
@@ -180,6 +182,7 @@ export function useGalleryFilterUrl() {
       filterOwnedOnGog: qBool(q.filterOwnedOnGog),
       filterOwnedOnEpic: qBool(q.filterOwnedOnEpic),
       filterOwnedOnXbox: qBool(q.filterOwnedOnXbox),
+      filterOwnedOnBattlenet: qBool(q.filterOwnedOnBattlenet),
       filterStoreOnly: qBool(q.filterStoreOnly),
       filterStorePlayed: qBool(q.filterStorePlayed),
       filterVerified: qBool(q.filterVerified),
@@ -241,6 +244,8 @@ export function useGalleryFilterUrl() {
       filterOwnedOnEpic.value = url.filterOwnedOnEpic;
     if (url.filterOwnedOnXbox !== filterOwnedOnXbox.value)
       filterOwnedOnXbox.value = url.filterOwnedOnXbox;
+    if (url.filterOwnedOnBattlenet !== filterOwnedOnBattlenet.value)
+      filterOwnedOnBattlenet.value = url.filterOwnedOnBattlenet;
     if (url.filterStoreOnly !== filterStoreOnly.value)
       filterStoreOnly.value = url.filterStoreOnly;
     if (url.filterStorePlayed !== filterStorePlayed.value)
@@ -401,6 +406,7 @@ export function useGalleryFilterUrl() {
     setBool("filterOwnedOnGog", filterOwnedOnGog.value);
     setBool("filterOwnedOnEpic", filterOwnedOnEpic.value);
     setBool("filterOwnedOnXbox", filterOwnedOnXbox.value);
+    setBool("filterOwnedOnBattlenet", filterOwnedOnBattlenet.value);
     setBool("filterStoreOnly", filterStoreOnly.value);
     setBool("filterStorePlayed", filterStorePlayed.value);
     setBool("filterVerified", filterVerified.value);
@@ -521,6 +527,7 @@ export function useGalleryFilterUrl() {
       filterOwnedOnGog,
       filterOwnedOnEpic,
       filterOwnedOnXbox,
+      filterOwnedOnBattlenet,
       filterStoreOnly,
       filterStorePlayed,
       filterVerified,
