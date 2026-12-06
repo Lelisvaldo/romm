@@ -39,6 +39,8 @@ ALLOWED_MANUAL_EXTENSIONS = frozenset({".pdf", ".md", ".txt"})
 # An achievement set runs to hundreds of images, so they are fetched a few at a
 # time across every scan rather than all at once.
 ACHIEVEMENT_IMAGE_MAX_CONCURRENCY: Final[int] = 8
+# The image modes Pillow can write as PNG.
+PNG_MODES: Final = frozenset({"1", "L", "LA", "I", "I;16", "P", "RGB", "RGBA"})
 _achievement_image_limiter = ConcurrencyLimiter(ACHIEVEMENT_IMAGE_MAX_CONCURRENCY)
 
 
@@ -227,6 +229,9 @@ class FSResourcesHandler(FSHandler):
             return
 
         small_img = cover.resize(small_size)
+        # PNG has no CMYK or YCbCr mode, which some JPEG covers use.
+        if small_img.mode not in PNG_MODES:
+            small_img = small_img.convert("RGB")
         small_img.save(save_path)
 
     def _write_derived_covers(

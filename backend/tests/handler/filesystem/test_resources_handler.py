@@ -251,6 +251,7 @@ class TestFSResourcesHandler:
         mock_image = Mock()
         mock_image.height = 1500
         mock_image.width = 1000
+        mock_image.mode = "RGB"
         mock_image.resize.return_value = mock_image
 
         save_path = "/tmp/test_small.png"
@@ -269,6 +270,7 @@ class TestFSResourcesHandler:
         mock_image = Mock()
         mock_image.height = 800
         mock_image.width = 600
+        mock_image.mode = "RGB"
         mock_image.resize.return_value = mock_image
 
         save_path = "/tmp/test_small.png"
@@ -280,6 +282,20 @@ class TestFSResourcesHandler:
         expected_height = int(800 * 0.4)
         mock_image.resize.assert_called_once_with((expected_width, expected_height))
         mock_image.save.assert_called_once_with(save_path)
+
+    def test_resize_cover_to_small_writes_a_cmyk_jpeg_as_png(
+        self, handler: FSResourcesHandler, tmp_path: Path
+    ):
+        source = tmp_path / "cover.jpg"
+        Image.new("CMYK", (600, 900), (0, 128, 255, 0)).save(source, format="JPEG")
+        save_path = tmp_path / "small.png"
+
+        with Image.open(source) as cover:
+            handler.resize_cover_to_small(cover, str(save_path))
+
+        with Image.open(save_path) as small:
+            assert small.format == "PNG"
+            assert small.mode == "RGB"
 
     @pytest.mark.parametrize("fmt", ["GIF", "PNG", "WEBP", "AVIF"])
     def test_resize_cover_to_small_keeps_animation(
