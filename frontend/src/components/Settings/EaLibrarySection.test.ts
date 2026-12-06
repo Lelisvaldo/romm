@@ -58,7 +58,7 @@ describe("EaLibrarySection", () => {
     storeAuth().setCurrentUser(userFixture({ id: 1 }));
   });
 
-  it("opens the account site in a new tab", async () => {
+  it("opens the sign-in and the cookie page in new tabs", async () => {
     vi.mocked(userApi.fetchEaAccount).mockResolvedValue({
       data: null,
     } as never);
@@ -66,11 +66,16 @@ describe("EaLibrarySection", () => {
     await flushPromises();
 
     await wrapper.findAll("button")[0]!.trigger("click");
+    await wrapper.findAll("button")[1]!.trigger("click");
 
-    expect(open).toHaveBeenCalledWith(
+    expect(open).toHaveBeenNthCalledWith(
+      1,
       "https://www.ea.com/",
       "_blank",
       "noopener",
+    );
+    expect(open.mock.calls[1]![0]).toMatch(
+      /^https:\/\/accounts\.ea\.com\/connect\/auth\?/,
     );
   });
 

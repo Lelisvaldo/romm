@@ -17,6 +17,9 @@ import { errorMessage } from "@/utils/errorMessage";
 defineOptions({ inheritAttrs: false });
 
 const EA_ACCOUNT_URL = "https://www.ea.com/";
+// A page on accounts.ea.com, so the browser's tools list that site's cookies.
+const EA_COOKIE_PAGE_URL =
+  "https://accounts.ea.com/connect/auth?client_id=ORIGIN_JS_SDK&response_type=token&redirect_uri=nucleus:rest&prompt=none";
 
 const { t } = useI18n();
 const auth = storeAuth();
@@ -178,6 +181,13 @@ async function unlink() {
             @click="open(EA_ACCOUNT_URL)"
           >
             {{ t("settings.ea-open-site") }}
+          </RBtn>
+          <RBtn
+            variant="text"
+            prepend-icon="mdi-cookie-outline"
+            @click="open(EA_COOKIE_PAGE_URL)"
+          >
+            {{ t("settings.ea-open-cookie-page") }}
           </RBtn>
         </div>
         <form class="r-ea__paste" @submit.prevent="link">
