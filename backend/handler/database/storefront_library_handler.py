@@ -3,16 +3,20 @@ from datetime import UTC, datetime
 from itertools import batched
 from typing import NamedTuple
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, desc, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from decorators.database import INJECTED_SESSION, begin_session
 from logger.logger import log
-from models.rom import Rom
+from models.rom import Rom, RomStorefront
+from models.steam_library import SteamLibraryEntry
 from models.storefront_account import StorefrontAccount, StorefrontLibraryEntry
 
 from .base_handler import DBBaseHandler
+
+# The showcase entry for the user's VR games, across every store.
+VR_SHOWCASE = "vr"
 
 # Keeps each IN list well under every database's bound-parameter limit.
 APP_ID_CHUNK_SIZE = 1000
@@ -28,6 +32,12 @@ def _as_utc(value: datetime | None) -> datetime | None:
 class LibraryChanges(NamedTuple):
     added: list[int]
     removed: list[int]
+
+
+class StoreShowcase(NamedTuple):
+    storefront: str
+    rom_count: int
+    covers: list[str]
 
 
 class DBStorefrontLibraryHandler(DBBaseHandler):
@@ -310,3 +320,86 @@ class DBStorefrontLibraryHandler(DBBaseHandler):
                 .order_by(StorefrontLibraryEntry.app_id)
             ).all()
         )
+
+    @begin_session
+    def get_showcases(
+        self,
+        user_id: int,
+        covers_per_store: int,
+        vr_tag: str,
+        session: Session = INJECTED_SESSION,
+    ) -> list[StoreShowcase]:
+        """Each store's owned rom count and most played covers, biggest store first,
+        plus a `VR_SHOWCASE` entry for the owned roms tagged `vr_tag`.
+
+        A rom owned on several stores lends its cover to one entry only: VR picks
+        first, then the smaller stores, so none runs out.
+        """
+        owned: dict[str, list[Rom]] = {}
+        for storefront in RomStorefront:
+            if storefront is RomStorefront.STEAM:
+                # Matches the gallery's owned-on-Steam filter, which goes by app id.
+                stmt = (
+                    select(Rom)
+                    .join(
+                        SteamLibraryEntry,
+                        SteamLibraryEntry.steam_app_id == Rom.steam_id,
+                    )
+                    .where(SteamLibraryEntry.user_id == user_id)
+                    .order_by(desc(SteamLibraryEntry.playtime_minutes), Rom.id)
+                )
+            else:
+                stmt = (
+                    select(Rom)
+                    .join(
+                        StorefrontLibraryEntry, StorefrontLibraryEntry.rom_id == Rom.id
+                    )
+                    .where(
+                        StorefrontLibraryEntry.user_id == user_id,
+                        StorefrontLibraryEntry.storefront == storefront.value,
+                    )
+                    .order_by(desc(StorefrontLibraryEntry.playtime_minutes), Rom.id)
+                )
+            roms = session.scalars(
+                stmt.options(
+                    load_only(Rom.id, Rom.path_cover_s, Rom.updated_at, Rom.tags)
+                )
+            ).all()
+            unique = list({rom.id: rom for rom in roms}.values())
+            if unique:
+                owned[storefront.value] = unique
+
+        vr = list(
+            {
+                rom.id: rom
+                for roms in owned.values()
+                for rom in roms
+                if vr_tag in (rom.tags or [])
+            }.values()
+        )
+        picking = sorted(owned.items(), key=lambda item: len(item[1]))
+        if vr:
+            picking.insert(0, (VR_SHOWCASE, vr))
+
+        used: set[int] = set()
+        covers: dict[str, list[str]] = {}
+        for storefront, roms in picking:
+            picked = covers[storefront] = []
+            for rom in roms:
+                if len(picked) == covers_per_store:
+                    break
+                if rom.id in used or not rom.path_cover_s:
+                    continue
+                used.add(rom.id)
+                picked.append(rom.path_cover_small)
+
+        showcases = sorted(
+            (
+                StoreShowcase(storefront, len(roms), covers[storefront])
+                for storefront, roms in owned.items()
+            ),
+            key=lambda showcase: -showcase.rom_count,
+        )
+        if vr:
+            showcases.append(StoreShowcase(VR_SHOWCASE, len(vr), covers[VR_SHOWCASE]))
+        return showcases

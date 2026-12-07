@@ -11,6 +11,7 @@ const STOREFRONT_NAMES: Record<string, string> = {
   battlenet: "Battle.net",
   ea: "EA",
   ubisoft: "Ubisoft",
+  vr: "Steam VR",
 };
 
 /** The icon for a store's launcher button: its MDI mark, or a generic store. */
@@ -138,3 +139,27 @@ export function romStoreSummary(rom: StoreOwnedRom): StoreSummary {
 
 // Size of the store, VR and PC marks on a game cover, in px.
 export const COVER_MARK_SIZE = 15;
+
+/** The showcase entry the API returns for the user's VR games. */
+export const VR_SHOWCASE = "vr";
+
+const OWNED_FILTER_PARAMS: Record<string, string> = {
+  steam: "filterOwnedOnSteam",
+  gog: "filterOwnedOnGog",
+  epic: "filterOwnedOnEpic",
+  xbox: "filterOwnedOnXbox",
+  battlenet: "filterOwnedOnBattlenet",
+  ea: "filterOwnedOnEa",
+  ubisoft: "filterOwnedOnUbisoft",
+};
+
+/** The gallery query that lists a showcase's games: the store's owned filter,
+ *  or the VR tag for the VR entry. */
+export function showcaseGalleryQuery(
+  showcase: string,
+  vrTag: string,
+): Record<string, string> {
+  if (showcase === VR_SHOWCASE) return { tags: vrTag };
+  const param = OWNED_FILTER_PARAMS[showcase];
+  return param ? { [param]: "true" } : {};
+}

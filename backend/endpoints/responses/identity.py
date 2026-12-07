@@ -93,3 +93,11 @@ class StorefrontAccountSchema(BaseModel):
     username: str
     owned: int
     last_synced_at: UTCDatetime | None
+
+
+class StorefrontShowcaseSchema(BaseModel):
+    """How many of the user's roms a store owns, with covers to show for it."""
+
+    storefront: str
+    rom_count: int
+    covers: list[str]

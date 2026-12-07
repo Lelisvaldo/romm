@@ -24,6 +24,7 @@ from endpoints.responses.identity import (
     SteamLoginSchema,
     StorefrontAccountSchema,
     StorefrontLoginSchema,
+    StorefrontShowcaseSchema,
     UserSchema,
 )
 from endpoints.tasks import assert_task_worker, build_task_execution_response
@@ -88,6 +89,7 @@ from handler.steam_library_handler import (
     resolve_steam_account,
     unlink_steam_profile,
 )
+from handler.storefront_rules import load_storefront_rules
 from handler.ubisoft_library_handler import (
     UBISOFT,
     UbisoftLibraryError,
@@ -1133,6 +1135,31 @@ def get_storefront_accounts(
         _store_account_schema(user.id, UBISOFT),
     ]
     return [account for account in accounts if account is not None]
+
+
+SHOWCASE_COVERS_PER_STORE: Final = 12
+
+
+@protected_route(
+    router.get,
+    "/{id}/storefronts/showcase",
+    [Scope.ME_READ],
+    summary="List the stores that own the user's games",
+    responses={status.HTTP_403_FORBIDDEN: {}, status.HTTP_404_NOT_FOUND: {}},
+)
+def get_storefront_showcases(
+    request: Request,
+    id: Annotated[int, PathVar(description="User internal id.", ge=1)],
+) -> list[StorefrontShowcaseSchema]:
+    """Every store that owns some of the user's games, and their VR games, each with
+    covers no other entry shows."""
+    user = _get_manageable_user(request, id)
+    return [
+        StorefrontShowcaseSchema(**showcase._asdict())
+        for showcase in db_storefront_library_handler.get_showcases(
+            user.id, SHOWCASE_COVERS_PER_STORE, load_storefront_rules().tag_vr
+        )
+    ]
 
 
 @protected_route(

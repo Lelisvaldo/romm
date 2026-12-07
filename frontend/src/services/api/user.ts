@@ -6,6 +6,7 @@ import type {
   SteamLoginSchema,
   StorefrontAccountSchema,
   StorefrontLoginSchema,
+  StorefrontShowcaseSchema,
   TaskExecutionResponse,
   UserSchema,
 } from "@/__generated__";
@@ -127,6 +128,12 @@ async function syncSteamLibrary({ id }: { id: number }) {
 
 async function fetchStorefrontAccounts({ id }: { id: number }) {
   return api.get<StorefrontAccountSchema[]>(`/users/${id}/storefronts`);
+}
+
+async function fetchStorefrontShowcases({ id }: { id: number }) {
+  return api.get<StorefrontShowcaseSchema[]>(
+    `/users/${id}/storefronts/showcase`,
+  );
 }
 
 async function fetchGogAccount({ id }: { id: number }) {
@@ -280,6 +287,7 @@ export default {
   syncSteamLibrary,
   fetchSteamLibrary,
   fetchStorefrontAccounts,
+  fetchStorefrontShowcases,
   fetchGogAccount,
   startGogLogin,
   linkGogAccount,

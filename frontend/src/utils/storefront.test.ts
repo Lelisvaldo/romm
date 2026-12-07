@@ -5,6 +5,7 @@ import {
   formatPlaytime,
   romStoreSummary,
   romVrLevel,
+  showcaseGalleryQuery,
   storefrontIcon,
   storefrontLaunchUrl,
   storefrontName,
@@ -162,5 +163,21 @@ describe("storefrontIcon", () => {
     expect(storefrontIcon("gog")).toBe("mdi-gog");
     expect(storefrontIcon("epic")).toBe("mdi-storefront-outline");
     expect(storefrontIcon(null)).toBe("mdi-storefront-outline");
+  });
+});
+
+describe("showcaseGalleryQuery", () => {
+  it("filters a store's games by ownership", () => {
+    expect(showcaseGalleryQuery("epic", "VR")).toEqual({
+      filterOwnedOnEpic: "true",
+    });
+  });
+
+  it("filters the VR entry by its tag", () => {
+    expect(showcaseGalleryQuery("vr", "VR")).toEqual({ tags: "VR" });
+  });
+
+  it("leaves an unknown store unfiltered", () => {
+    expect(showcaseGalleryQuery("humble", "VR")).toEqual({});
   });
 });
