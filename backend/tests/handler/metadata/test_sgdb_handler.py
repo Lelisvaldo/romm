@@ -190,6 +190,7 @@ class FakeSGDB(SteamGridDBService):
         super().__init__()
         self.searches: dict[str, list[SGDBGame]] = {}
         self.games: dict[int, SGDBGame] = {}
+        self.steam_games: dict[int, SGDBGame] = {}
         self.grids: dict[int, list[dict[str, Any]]] = {}
         self.terms: list[str] = []
         self.grid_queries: list[dict[str, Any]] = []
@@ -200,6 +201,9 @@ class FakeSGDB(SteamGridDBService):
 
     async def get_game_by_id(self, game_id: int) -> SGDBGame | None:
         return self.games.get(game_id)
+
+    async def get_game_by_steam_id(self, steam_id: int) -> SGDBGame | None:
+        return self.steam_games.get(steam_id)
 
     async def iter_grids_for_game(
         self,
@@ -221,9 +225,15 @@ class FakeSGDB(SteamGridDBService):
                 "is_nsfw": is_nsfw,
                 "is_humor": is_humor,
                 "is_epilepsy": is_epilepsy,
+                "styles": styles,
+                "dimensions": dimensions,
             }
         )
         for grid in self.grids.get(game_id, []):
+            if styles and grid["style"] not in styles:
+                continue
+            if dimensions and f"{grid['width']}x{grid['height']}" not in dimensions:
+                continue
             yield cast(SGDBGrid, grid)
 
 
@@ -398,3 +408,66 @@ class TestGetDetailsByNames:
         fake.grids[4] = [_make_grid()]
 
         assert await handler.get_details_by_names(["Doom"]) == {"sgdb_id": None}
+
+
+class TestCoverPreference:
+    async def test_prefers_the_official_looking_portrait_grid(
+        self, sgdb: tuple[SGDBBaseHandler, FakeSGDB]
+    ):
+        handler, fake = sgdb
+        fake.games[7] = _game(7, "Battlefield 3")
+        fake.grids[7] = [
+            _make_grid(id=1, style="material", url="https://g/material.png"),
+            _make_grid(id=2, width=512, height=512, url="https://g/square.png"),
+            _make_grid(id=3, url="https://g/alternate.png"),
+        ]
+
+        result = await handler.get_rom_by_id(7)
+
+        assert result == {"sgdb_id": 7, "url_cover": "https://g/alternate.png"}
+
+    async def test_falls_back_to_any_portrait_grid(
+        self, sgdb: tuple[SGDBBaseHandler, FakeSGDB]
+    ):
+        handler, fake = sgdb
+        fake.games[7] = _game(7, "Battlefield 3")
+        fake.grids[7] = [
+            _make_grid(id=1, width=512, height=512, url="https://g/square.png"),
+            _make_grid(id=2, style="material", url="https://g/material.png"),
+        ]
+
+        result = await handler.get_rom_by_id(7)
+
+        assert result == {"sgdb_id": 7, "url_cover": "https://g/material.png"}
+
+    async def test_falls_back_to_other_shapes(
+        self, sgdb: tuple[SGDBBaseHandler, FakeSGDB]
+    ):
+        handler, fake = sgdb
+        fake.games[7] = _game(7, "Battlefield 3")
+        fake.grids[7] = [_make_grid(width=512, height=512, url="https://g/sq.png")]
+
+        result = await handler.get_rom_by_id(7)
+
+        assert result == {"sgdb_id": 7, "url_cover": "https://g/sq.png"}
+        assert len(fake.grid_queries) == 3
+
+
+class TestGetRomBySteamId:
+    async def test_finds_the_game_by_its_steam_app_id(
+        self, sgdb: tuple[SGDBBaseHandler, FakeSGDB]
+    ):
+        handler, fake = sgdb
+        fake.steam_games[1238820] = _game(9, "Battlefield 3")
+        fake.grids[9] = [_make_grid(url="https://g/bf3.png")]
+
+        result = await handler.get_rom_by_steam_id(1238820)
+
+        assert result == {"sgdb_id": 9, "url_cover": "https://g/bf3.png"}
+
+    async def test_an_unknown_app_id_is_no_match(
+        self, sgdb: tuple[SGDBBaseHandler, FakeSGDB]
+    ):
+        handler, _ = sgdb
+
+        assert await handler.get_rom_by_steam_id(1) == {"sgdb_id": None}

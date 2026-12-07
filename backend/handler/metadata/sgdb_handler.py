@@ -2,11 +2,26 @@ import asyncio
 from typing import Final, Literal, NotRequired, TypedDict
 
 from adapters.services.steamgriddb import SteamGridDBService
-from adapters.services.steamgriddb_types import SGDBDimension, SGDBGame, SGDBType
+from adapters.services.steamgriddb_types import (
+    SGDBDimension,
+    SGDBGame,
+    SGDBStyle,
+    SGDBType,
+)
 from config import STEAMGRIDDB_API_KEY
 from logger.logger import log
 
 from .base_handler import CoverResource, CoverResult, MetadataHandler
+
+# Cover searches in order, each (styles, dimensions): the official-looking
+# portrait grid first, then any portrait grid, then any of the other shapes.
+COVER_PREFERENCES: Final[
+    tuple[tuple[tuple[SGDBStyle, ...] | None, tuple[SGDBDimension, ...] | None], ...]
+] = (
+    ((SGDBStyle.ALTERNATE,), (SGDBDimension.STEAM_VERTICAL,)),
+    (None, (SGDBDimension.STEAM_VERTICAL,)),
+    (None, None),
+)
 
 
 class SGDBRom(TypedDict):
@@ -39,27 +54,48 @@ class SGDBBaseHandler(MetadataHandler):
             if not game:
                 return SGDBRom(sgdb_id=None)
 
-            # Get covers for the game
-            game_details = await self._get_game_covers(
-                game_id=game["id"],
-                game_name=game["name"],
+            return await self._rom_for(game)
+        except Exception as e:
+            log.warning(f"Failed to fetch ROM by SteamGridDB ID {sgdb_id}: {e}")
+            raise
+
+    async def get_rom_by_steam_id(self, steam_id: int) -> SGDBRom:
+        """Get ROM details by the game's Steam app ID."""
+        if not self.is_enabled():
+            return SGDBRom(sgdb_id=None)
+
+        try:
+            game = await self.sgdb_service.get_game_by_steam_id(steam_id)
+            if not game:
+                return SGDBRom(sgdb_id=None)
+            return await self._rom_for(game)
+        except Exception as e:
+            log.warning(f"Failed to fetch ROM by Steam app ID {steam_id}: {e}")
+            raise
+
+    async def _rom_for(self, game: SGDBGame) -> SGDBRom:
+        result = SGDBRom(sgdb_id=game["id"])
+        if url := await self._best_cover_url(game["id"], game["name"]):
+            result["url_cover"] = url
+        return result
+
+    async def _best_cover_url(self, game_id: int, game_name: str) -> str | None:
+        """The first safe, static cover in COVER_PREFERENCES order."""
+        for styles, dimensions in COVER_PREFERENCES:
+            details = await self._get_game_covers(
+                game_id=game_id,
+                game_name=game_name,
+                styles=styles,
+                **({"dimensions": dimensions} if dimensions else {}),
                 types=(SGDBType.STATIC,),
                 is_nsfw=False,
                 is_humor=False,
                 is_epilepsy=False,
             )
-
-            first_resource = next(
-                (res for res in game_details["resources"] if res["url"]), None
-            )
-
-            result = SGDBRom(sgdb_id=game["id"])
-            if first_resource:
-                result["url_cover"] = first_resource["url"]
-            return result
-        except Exception as e:
-            log.warning(f"Failed to fetch ROM by SteamGridDB ID {sgdb_id}: {e}")
-            raise
+            url = next((res["url"] for res in details["resources"] if res["url"]), None)
+            if url:
+                return url
+        return None
 
     async def get_details(self, search_term: str) -> list[CoverResult]:
         if not self.is_enabled():
@@ -114,25 +150,17 @@ class SGDBBaseHandler(MetadataHandler):
                     min_similarity_score=self.min_similarity_score,
                 )
                 if best_match:
-                    game_details = await self._get_game_covers(
-                        game_id=games_by_name[best_match]["id"],
-                        game_name=games_by_name[best_match]["name"],
-                        types=(SGDBType.STATIC,),
-                        is_nsfw=False,
-                        is_humor=False,
-                        is_epilepsy=False,
+                    url = await self._best_cover_url(
+                        games_by_name[best_match]["id"],
+                        games_by_name[best_match]["name"],
                     )
-
-                    first_resource = next(
-                        (res for res in game_details["resources"] if res["url"]), None
-                    )
-                    if first_resource:
+                    if url:
                         log.debug(
                             f"Found match for '{search_term}' -> '{best_match}' (score: {best_score:.3f})"
                         )
                         return SGDBRom(
                             sgdb_id=games_by_name[best_match]["id"],
-                            url_cover=first_resource["url"],
+                            url_cover=url,
                         )
         except Exception as e:
             log.error(
@@ -154,6 +182,7 @@ class SGDBBaseHandler(MetadataHandler):
             SGDBDimension.SQUARE_512,
             SGDBDimension.SQUARE_1024,
         ),
+        styles: tuple[SGDBStyle, ...] | None = None,
         types: tuple[SGDBType, ...] = (SGDBType.STATIC, SGDBType.ANIMATED),
         is_nsfw: bool | Literal["any"] | None = None,
         is_humor: bool | Literal["any"] | None = None,
@@ -163,6 +192,7 @@ class SGDBBaseHandler(MetadataHandler):
             cover
             async for cover in self.sgdb_service.iter_grids_for_game(
                 game_id=game_id,
+                styles=styles,
                 dimensions=dimensions,
                 types=types,
                 is_nsfw=is_nsfw,

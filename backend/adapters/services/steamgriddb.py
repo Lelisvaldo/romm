@@ -194,3 +194,12 @@ class SteamGridDBService:
         url = self.url.joinpath("games/id", str(game_id))
         response = await self._request(str(url), SGDBResponse[SGDBGame])
         return response.get("data") if response else None
+
+    async def get_game_by_steam_id(self, steam_id: int) -> SGDBGame | None:
+        """Get game details by Steam app ID.
+
+        Reference: https://www.steamgriddb.com/api/v2#tag/GAMES/operation/getGameByPlatformId
+        """
+        url = self.url.joinpath("games/steam", str(steam_id))
+        response = await self._request(str(url), SGDBResponse[SGDBGame])
+        return response.get("data") if response else None

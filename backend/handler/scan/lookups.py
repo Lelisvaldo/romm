@@ -527,6 +527,12 @@ class RomLookups:
             )
             return await meta_sgdb_handler.get_rom_by_id(playmatch_rom["sgdb_id"])
 
+        # A Steam app id names the game exactly, so it beats a title search.
+        if steam_id := getattr(self.rom, "steam_id", None):
+            sgdb_rom = await meta_sgdb_handler.get_rom_by_steam_id(int(steam_id))
+            if sgdb_rom["sgdb_id"]:
+                return sgdb_rom
+
         file_name_no_tags = fs_rom_handler.get_file_name_with_no_tags(
             str(self.rom_attrs["fs_name"])
         )
