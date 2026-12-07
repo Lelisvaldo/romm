@@ -6,25 +6,25 @@ None of these stores offers a sign-in for other apps, so a few of them ask you t
 
 ## Before you start
 
-| Need | Why |
-| --- | --- |
-| A desktop browser (Chrome, Edge, Firefox) | EA, Ubisoft and Battle.net need the browser's developer tools (F12) |
-| To be signed in to the store **in the same browser** | The value you copy comes from that sign-in |
-| RomMStore+ open in another tab | You paste the value straight into it |
+| Need                                                 | Why                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| A desktop browser (Chrome, Edge, Firefox)            | EA, Ubisoft and Battle.net need the browser's developer tools (F12) |
+| To be signed in to the store **in the same browser** | The value you copy comes from that sign-in                          |
+| RomMStore+ open in another tab                       | You paste the value straight into it                                |
 
 The values you paste are sign-in keys. RomMStore+ encrypts them in its database and never shows them again. Never paste them anywhere else, and never send them in a chat or an email.
 
 ## At a glance
 
-| Store | What you do | What you paste | Renewed by itself |
-| --- | --- | --- | --- |
-| Steam | Type your profile | Nothing | Yes |
-| GOG | Sign in on the tab RomMStore+ opens | The address of the blank page GOG ends on | Yes |
-| Epic | Sign in on the tab RomMStore+ opens | The whole text page with `authorizationCode` | Yes |
-| Xbox | Sign in on the tab RomMStore+ opens | The address of the blank page Microsoft ends on | Yes |
-| Battle.net | Sign in, then F12 | The `BA-tassadar` cookie | Yes |
-| EA | Sign in, open the cookie page, then F12 | The `remid` cookie | Yes |
-| Ubisoft | Sign in, then F12 | The `PRODrememberMe` local storage value | Yes |
+| Store      | What you do                             | What you paste                                  | Renewed by itself |
+| ---------- | --------------------------------------- | ----------------------------------------------- | ----------------- |
+| Steam      | Type your profile                       | Nothing                                         | Yes               |
+| GOG        | Sign in on the tab RomMStore+ opens     | The address of the blank page GOG ends on       | Yes               |
+| Epic       | Sign in on the tab RomMStore+ opens     | The whole text page with `authorizationCode`    | Yes               |
+| Xbox       | Sign in on the tab RomMStore+ opens     | The address of the blank page Microsoft ends on | Yes               |
+| Battle.net | Sign in, then F12                       | The `BA-tassadar` cookie                        | Yes               |
+| EA         | Sign in, open the cookie page, then F12 | The `remid` cookie                              | Yes               |
+| Ubisoft    | Sign in, then F12                       | The `PRODrememberMe` local storage value        | Yes               |
 
 ## Steam
 
