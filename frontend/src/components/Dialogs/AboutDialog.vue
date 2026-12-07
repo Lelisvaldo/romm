@@ -99,7 +99,7 @@ watch(() => links.value.map((link) => link.value), measure, { flush: "post" });
             <RImage
               v-if="link.isotipo"
               src="/assets/isotipo.svg"
-              alt="RomM"
+              alt="RomMStore+"
               :width="18"
               :height="18"
               contain

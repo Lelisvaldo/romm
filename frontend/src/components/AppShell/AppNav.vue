@@ -56,18 +56,19 @@ const scrolled = computed(
       <router-link to="/" class="r-nav__logo" :aria-label="t('common.home')">
         <RImage
           src="/assets/isotipo.svg"
-          alt="RomM isotipo"
+          alt="RomMStore+ isotipo"
           aria-hidden="true"
           class="r-nav__logo-mark"
           :width="32"
         />
         <RImage
           src="/assets/logotipo.svg"
-          alt="RomM logotipo"
+          alt="RomMStore+ logotipo"
           aria-hidden="true"
           class="r-nav__logo-word"
           :width="70"
         />
+        <span class="r-nav__logo-badge" aria-hidden="true">STORE+</span>
       </router-link>
 
       <div class="r-nav__center">
@@ -189,6 +190,17 @@ const scrolled = computed(
   height: 22px;
   width: auto;
   display: block;
+}
+
+.r-nav__logo-badge {
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--r-color-brand-primary-solid);
+  color: var(--r-color-brand-on-primary);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
 }
 
 .r-nav__center {

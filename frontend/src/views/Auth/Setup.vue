@@ -209,7 +209,7 @@ onMounted(loadLibraryInfo);
         src="/assets/isotipo.svg"
         :width="56"
         class="r-setup__logo"
-        alt="RomM"
+        alt="RomMStore+"
       />
       <RSteps :current="step" :total="TOTAL_STEPS" :direction="stepDirection" />
       <div class="r-setup__title">

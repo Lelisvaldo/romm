@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         injectRegister: null,
         manifest: {
+          name: "RomMStore+",
+          short_name: "RomMStore+",
           icons: [
             {
               src: "favicon.ico",

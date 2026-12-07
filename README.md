@@ -1,5 +1,8 @@
 <!-- trunk-ignore-all(markdownlint/MD033) -->
 <!-- trunk-ignore(markdownlint/MD041) -->
+> [!NOTE]
+> **RomMStore+** is an unofficial fork of [RomM](https://github.com/rommapp/romm) that adds your PC store libraries (Steam, GOG, Epic, Xbox, Battle.net, EA and Ubisoft Connect). It is not affiliated with or supported by the RomM team; please don't report its issues upstream. It keeps RomM's AGPL-3.0 license. See [docs/STOREFRONTS.md](docs/STOREFRONTS.md) to link your store accounts.
+
 <div align="center">
   <img src=".github/resources/isotipo.png" height="180px" width="auto" alt="romm logo">
 
