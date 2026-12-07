@@ -193,11 +193,11 @@ const scrolled = computed(
 }
 
 .r-nav__logo-badge {
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
   background: var(--r-color-brand-primary-solid);
   color: var(--r-color-brand-on-primary);
-  font-size: 10px;
+  font-size: 7px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.08em;
