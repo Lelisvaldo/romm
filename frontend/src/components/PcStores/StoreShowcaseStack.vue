@@ -54,7 +54,9 @@ const tabArt = ref<Record<string, string | null>>({});
         @click="frontKey = card.key"
       >
         <span class="r-store-stack__tab-label">
-          <slot name="tab-icon" :card="card" />
+          <span class="r-store-stack__tab-icon">
+            <slot name="tab-icon" :card="card" />
+          </span>
           <span class="r-store-stack__tab-name">{{ card.name }}</span>
         </span>
       </button>
@@ -77,9 +79,10 @@ const tabArt = ref<Record<string, string | null>>({});
 
 <style scoped>
 .r-store-stack {
-  --r-store-stack-r: 7px;
-  --r-store-stack-th: 16px;
-  --r-store-stack-tw: 24px;
+  --r-store-stack-r: 8px;
+  --r-store-stack-th: 20px;
+  --r-store-stack-tw: 30px;
+  --r-store-stack-icon: 14px;
   position: relative;
   aspect-ratio: 2 / 3;
 }
@@ -193,14 +196,13 @@ const tabArt = ref<Record<string, string | null>>({});
 
 .r-store-stack__tab:hover,
 .r-store-stack__tab:focus-visible {
-  width: calc(var(--r-store-stack-tw) + var(--r) + 74px);
+  width: calc(var(--r-store-stack-tw) + var(--r) + 64px);
 }
 
 .r-store-stack__tab-label {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 5px;
   height: 100%;
   font-size: 10px;
   font-weight: var(--r-font-weight-bold);
@@ -210,12 +212,24 @@ const tabArt = ref<Record<string, string | null>>({});
 }
 
 .r-store-stack__item--left .r-store-stack__tab-label {
-  padding-left: 6px;
+  padding-left: calc((var(--r-store-stack-tw) - var(--r-store-stack-icon)) / 2);
 }
 
 .r-store-stack__item--right .r-store-stack__tab-label {
   justify-content: flex-end;
-  padding-right: 6px;
+  padding-right: calc(
+    (var(--r-store-stack-tw) - var(--r-store-stack-icon)) / 2
+  );
+}
+
+.r-store-stack__tab-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--r-store-stack-icon);
+  height: var(--r-store-stack-icon);
+  line-height: 1;
 }
 
 .r-store-stack__tab-label :deep(svg),
@@ -229,15 +243,18 @@ const tabArt = ref<Record<string, string | null>>({});
 .r-store-stack__tab-name {
   max-width: 0;
   overflow: hidden;
+  margin-left: 0;
   opacity: 0;
   transition:
     max-width var(--r-motion-med) ease,
+    margin-left var(--r-motion-med) ease,
     opacity var(--r-motion-fast) ease;
 }
 
 .r-store-stack__tab:hover .r-store-stack__tab-name,
 .r-store-stack__tab:focus-visible .r-store-stack__tab-name {
   max-width: 80px;
+  margin-left: 5px;
   opacity: 1;
 }
 </style>

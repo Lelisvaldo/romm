@@ -169,9 +169,9 @@ onMounted(() => {
             <RIcon
               v-if="card.key === VR_SHOWCASE"
               icon="mdi-virtual-reality"
-              size="12"
+              size="16"
             />
-            <StorefrontLogo v-else storefront="steam" :size="11" />
+            <StorefrontLogo v-else storefront="steam" :size="14" />
           </template>
         </StoreShowcaseStack>
         <StoreShowcaseCard
