@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, load_only
 
 from decorators.database import INJECTED_SESSION, begin_session
+from handler.filesystem import fs_rom_handler
 from logger.logger import log
 from models.rom import Rom, RomStorefront
 from models.steam_library import SteamLibraryEntry
@@ -189,11 +190,15 @@ class DBStorefrontLibraryHandler(DBBaseHandler):
     ) -> dict[int, int]:
         """Insert each app's store-only rom, reusing the row already at its path.
 
+        Roms whose folder name the config excludes are skipped.
+
         Returns:
             Each app's rom id.
         """
         rom_ids: dict[int, int] = {}
         for app_id, rom in roms.items():
+            if not fs_rom_handler.exclude_multi_roms([rom.fs_name]):
+                continue
             try:
                 with session.begin_nested():
                     session.add(rom)
